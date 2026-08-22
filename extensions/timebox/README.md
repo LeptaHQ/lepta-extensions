@@ -11,7 +11,7 @@ Timebox is a local-first visual daily planner for Chrome. It turns intentions in
 - Reusable day templates, copy-yesterday, confirmed day clearing, and optional incomplete-block rollover.
 - A compact seven-day overview with planned and completed totals, plus label/tag search and status filtering.
 - Versioned JSON export/import, state migration, sanitization, stable IDs, and bounded past-day retention.
-- A Manifest V3 service worker that rebuilds one next-event alarm after restarts and state changes. A separate fixed periodic recheck handles DST or time-zone changes. Notifications can be disabled in settings.
+- A Manifest V3 service worker that serializes every state mutation, batches simultaneous timeline events, and rebuilds the next-event alarm after restarts and state changes. A separate fixed periodic recheck handles DST or time-zone changes. Notifications can be disabled in settings.
 - System, deep-navy, and light themes, plus reduced-motion support.
 
 Timebox has no accounts, analytics, network requests, remote fonts, host permissions, or calendar integration.
@@ -30,7 +30,11 @@ All data is stored under `timeboxState` in `chrome.storage.local`.
 
 Blocks use a strict `YYYY-MM-DD` local-date identity and integer minutes since local midnight. A block must have a positive duration, fit within one local calendar day, and fit within the configured workday. Adjacent blocks are valid. Overlapping blocks are rejected or accepted according to the saved policy.
 
-Absolute timestamps are derived from the date and minute values whenever countdowns or alarms are needed. They are not persisted, so DST and time-zone changes are recomputed from the current browser environment.
+Absolute timestamps are derived from the date and minute values whenever countdowns or alarms are needed. They are not persisted, so DST and time-zone changes are recomputed from the current browser environment. Local times that do not exist, occur twice, or make a block cross a daylight-saving transition are rejected instead of being normalized silently.
+
+Planner, popup, import, rollover, and settings changes are commands sent to one serialized service-worker queue. UI pages never write full state snapshots, so concurrent surfaces cannot erase one another's unrelated changes.
+
+All reminder/start/end events at the earliest timestamp share one tokenized alarm schedule and are processed together. Before notifying, Timebox matches the alarm token and scheduled time, revalidates each event against the current block status and wall time, and suppresses deliveries delayed by more than two minutes.
 
 Templates contain only reusable block definitions. Applying a template always creates fresh dated block IDs and never links later edits back to the template.
 

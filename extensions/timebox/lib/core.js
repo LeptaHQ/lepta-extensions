@@ -49,6 +49,14 @@ export class TimeboxValidationError extends Error {
   }
 }
 
+export class TimeboxWallTimeError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "TimeboxWallTimeError";
+    this.code = code;
+  }
+}
+
 function pad(value) {
   return String(value).padStart(2, "0");
 }
@@ -212,15 +220,25 @@ export function formatMinutes(minutes) {
   return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
 }
 
-export function dateMinuteToTimestamp(dateKey, minute) {
+function hasLocalWallComponents(date, parts, minute) {
+  return (
+    date.getFullYear() === parts.year &&
+    date.getMonth() === parts.month - 1 &&
+    date.getDate() === parts.day &&
+    date.getHours() === Math.floor(minute / 60) &&
+    date.getMinutes() === minute % 60
+  );
+}
+
+export function resolveLocalWallTime(dateKey, minute) {
   const parts = parseDateKey(dateKey);
   if (!parts || !Number.isInteger(minute) || minute < 0 || minute > MINUTES_PER_DAY) {
-    throw new Error("A valid local date and minute are required.");
+    return { valid: false, ambiguous: false, timestamp: null, code: "invalid-time" };
   }
   if (minute === MINUTES_PER_DAY) {
-    return dateMinuteToTimestamp(addDays(dateKey, 1), 0);
+    return resolveLocalWallTime(addDays(dateKey, 1), 0);
   }
-  return new Date(
+  const date = new Date(
     parts.year,
     parts.month - 1,
     parts.day,
@@ -228,14 +246,91 @@ export function dateMinuteToTimestamp(dateKey, minute) {
     minute % 60,
     0,
     0
-  ).getTime();
+  );
+  const timestamp = date.getTime();
+  if (!hasLocalWallComponents(date, parts, minute)) {
+    return {
+      valid: false,
+      ambiguous: false,
+      timestamp: null,
+      code: "nonexistent-time"
+    };
+  }
+
+  let ambiguous = false;
+  for (let offset = 15; offset <= 180 && !ambiguous; offset += 15) {
+    for (const direction of [-1, 1]) {
+      const candidate = new Date(timestamp + direction * offset * MINUTE_MS);
+      if (
+        candidate.getTime() !== timestamp &&
+        hasLocalWallComponents(candidate, parts, minute)
+      ) {
+        ambiguous = true;
+        break;
+      }
+    }
+  }
+  return {
+    valid: true,
+    ambiguous,
+    timestamp,
+    code: ambiguous ? "ambiguous-time" : null
+  };
+}
+
+export function dateMinuteToTimestamp(dateKey, minute) {
+  const resolved = resolveLocalWallTime(dateKey, minute);
+  if (!resolved.valid) {
+    throw new TimeboxWallTimeError(
+      resolved.code,
+      resolved.code === "nonexistent-time"
+        ? "That local time does not exist because the clock moves forward."
+        : "A valid local date and minute are required."
+    );
+  }
+  if (resolved.ambiguous) {
+    throw new TimeboxWallTimeError(
+      "ambiguous-time",
+      "That local time occurs twice because the clock moves backward."
+    );
+  }
+  return resolved.timestamp;
+}
+
+function resolveWorkdayBoundary(dateKey, minute, direction) {
+  const direct = resolveLocalWallTime(dateKey, minute);
+  if (direct.valid) {
+    return { timestamp: direct.timestamp, adjusted: direct.ambiguous };
+  }
+  for (let offset = 1; offset <= MINUTES_PER_DAY; offset += 1) {
+    const candidateMinute = minute + direction * offset;
+    if (candidateMinute < 0 || candidateMinute > MINUTES_PER_DAY) {
+      break;
+    }
+    const candidate = resolveLocalWallTime(dateKey, candidateMinute);
+    if (candidate.valid && !candidate.ambiguous) {
+      return { timestamp: candidate.timestamp, adjusted: true };
+    }
+  }
+  throw new TimeboxWallTimeError(
+    "invalid-workday-boundary",
+    "This workday boundary cannot be resolved in the current local time zone."
+  );
 }
 
 export function getBlockWindow(block) {
-  return {
-    startAt: dateMinuteToTimestamp(block.date, block.startMinute),
-    endAt: dateMinuteToTimestamp(block.date, block.startMinute + block.duration)
-  };
+  const startAt = dateMinuteToTimestamp(block.date, block.startMinute);
+  const endAt = dateMinuteToTimestamp(
+    block.date,
+    block.startMinute + block.duration
+  );
+  if (endAt - startAt !== block.duration * MINUTE_MS) {
+    throw new TimeboxWallTimeError(
+      "dst-transition",
+      "This block crosses a daylight-saving clock change."
+    );
+  }
+  return { startAt, endAt };
 }
 
 export function validateSettings(settings) {
@@ -436,6 +531,39 @@ export function validateBlock(
       code: "workday-end",
       message: `Block ends after the workday at ${formatTimeValue(settings.dayEnd)}.`
     });
+  }
+
+  if (
+    hasTime &&
+    isValidDateKey(block?.date) &&
+    block.startMinute + block.duration <= MINUTES_PER_DAY
+  ) {
+    const start = resolveLocalWallTime(block.date, block.startMinute);
+    const end = resolveLocalWallTime(
+      block.date,
+      block.startMinute + block.duration
+    );
+    if (!start.valid || !end.valid) {
+      errors.push({
+        code: "nonexistent-time",
+        message:
+          "This block uses a local time skipped by a daylight-saving clock change."
+      });
+    } else if (start.ambiguous || end.ambiguous) {
+      errors.push({
+        code: "ambiguous-time",
+        message:
+          "This block uses a local time that occurs twice during a daylight-saving clock change."
+      });
+    } else if (
+      end.timestamp - start.timestamp !== block.duration * MINUTE_MS
+    ) {
+      errors.push({
+        code: "dst-transition",
+        message:
+          "Blocks cannot cross a daylight-saving clock change; choose times on one side of it."
+      });
+    }
   }
 
   const overlapIds =
@@ -796,9 +924,18 @@ export function getBlocksForDate(blocks, date) {
 
 export function getTimelineContext(state, now = Date.now()) {
   const date = localDateKey(now);
-  const candidates = getBlocksForDate(state.blocks, date)
-    .filter((block) => block.status === "planned" || block.status === "active")
-    .map((block) => ({ block, ...getBlockWindow(block) }));
+  const candidates = [];
+  const invalidBlocks = [];
+  for (const block of getBlocksForDate(state.blocks, date)) {
+    if (block.status !== "planned" && block.status !== "active") {
+      continue;
+    }
+    try {
+      candidates.push({ block, ...getBlockWindow(block) });
+    } catch (error) {
+      invalidBlocks.push({ block, reason: error.message });
+    }
+  }
   const current =
     candidates
       .filter(
@@ -817,14 +954,41 @@ export function getTimelineContext(state, now = Date.now()) {
     candidates
       .filter((item) => item.startAt > now && item.block.id !== current?.block.id)
       .sort((left, right) => left.startAt - right.startAt)[0] ?? null;
-  const dayEndAt = dateMinuteToTimestamp(date, state.settings.dayEnd);
-  const freeUntil = current ? null : next?.startAt ?? (dayEndAt > now ? dayEndAt : null);
+  const startBoundary = resolveWorkdayBoundary(
+    date,
+    state.settings.dayStart,
+    1
+  );
+  const endBoundary = resolveWorkdayBoundary(date, state.settings.dayEnd, -1);
+  const dayStartAt = startBoundary.timestamp;
+  const dayEndAt = endBoundary.timestamp;
+  const phase =
+    now < dayStartAt ? "before-workday" : now >= dayEndAt ? "after-workday" : "workday";
+  const freeStartAt = Math.max(now, dayStartAt);
+  const freeUntil = current
+    ? null
+    : freeStartAt < dayEndAt
+      ? Math.min(next?.startAt ?? dayEndAt, dayEndAt)
+      : null;
   return {
     date,
     current,
     next,
+    phase,
+    dayStartAt,
+    dayEndAt,
+    freeStartAt: freeUntil ? freeStartAt : null,
     freeUntil,
-    freeMinutes: freeUntil ? Math.max(0, Math.ceil((freeUntil - now) / MINUTE_MS)) : 0
+    freeMinutes: freeUntil
+      ? Math.max(0, Math.ceil((freeUntil - freeStartAt) / MINUTE_MS))
+      : 0,
+    invalidBlocks,
+    boundaryWarnings:
+      startBoundary.adjusted || endBoundary.adjusted
+        ? [
+            "Workday bounds were adjusted around a daylight-saving clock change."
+          ]
+        : []
   };
 }
 
@@ -868,13 +1032,29 @@ function eventPriority(kind) {
   return { reminder: 0, start: 1, end: 2, rollover: 3 }[kind] ?? 9;
 }
 
-export function selectNextEvent(state, now = Date.now()) {
+function scheduleToken(when, events) {
+  const value = JSON.stringify({ when, events });
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `${when.toString(36)}-${(hash >>> 0).toString(36)}`;
+}
+
+export function selectNextEventBatch(state, now = Date.now()) {
   const events = [];
   for (const block of state.blocks) {
     if (block.status !== "planned" && block.status !== "active") {
       continue;
     }
-    const { startAt, endAt } = getBlockWindow(block);
+    let startAt;
+    let endAt;
+    try {
+      ({ startAt, endAt } = getBlockWindow(block));
+    } catch {
+      continue;
+    }
     if (
       block.status === "planned" &&
       state.settings.remindersEnabled &&
@@ -901,22 +1081,38 @@ export function selectNextEvent(state, now = Date.now()) {
 
   if (state.settings.rolloverIncomplete) {
     const tomorrow = addDays(localDateKey(now), 1);
-    events.push({
-      kind: "rollover",
-      blockId: null,
-      date: tomorrow,
-      when: dateMinuteToTimestamp(tomorrow, 0) + 1_000
-    });
+    try {
+      events.push({
+        kind: "rollover",
+        blockId: null,
+        date: tomorrow,
+        when: dateMinuteToTimestamp(tomorrow, 0) + 1_000
+      });
+    } catch {
+      // The periodic time-zone alarm will retry maintenance after the transition.
+    }
   }
 
-  return (
-    events.sort(
-      (left, right) =>
-        left.when - right.when ||
-        eventPriority(left.kind) - eventPriority(right.kind) ||
-        String(left.blockId).localeCompare(String(right.blockId))
-    )[0] ?? null
+  events.sort(
+    (left, right) =>
+      left.when - right.when ||
+      eventPriority(left.kind) - eventPriority(right.kind) ||
+      String(left.blockId).localeCompare(String(right.blockId))
   );
+  if (!events.length) {
+    return null;
+  }
+  const when = events[0].when;
+  const dueEvents = events.filter((event) => event.when === when);
+  return {
+    when,
+    token: scheduleToken(when, dueEvents),
+    events: dueEvents
+  };
+}
+
+export function selectNextEvent(state, now = Date.now()) {
+  return selectNextEventBatch(state, now)?.events[0] ?? null;
 }
 
 function sanitizeStoredBlock(raw, fallbackDate, index, now) {

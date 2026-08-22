@@ -3,10 +3,13 @@ import {
   formatMinutes,
   getTimelineContext,
   localDateKey,
-  sanitizeState,
-  setBlockStatus
+  sanitizeState
 } from "./lib/core.js";
-import { extensionApi, loadState, saveState } from "./lib/storage.js";
+import {
+  extensionApi,
+  requestState,
+  sendStateCommand
+} from "./lib/storage.js";
 
 const elements = Object.fromEntries(
   [
@@ -104,15 +107,28 @@ function renderCurrent(now) {
 
   elements.currentStatus.textContent = "Open space";
   elements.currentTimeRange.textContent = "";
-  elements.currentHeading.textContent = context.next
-    ? "A clear gap before the next block"
-    : "The rest of this workday is open";
+  elements.currentHeading.textContent =
+    context.phase === "before-workday"
+      ? `Workday starts at ${clockFormatter.format(
+          new Date(context.dayStartAt)
+        )}`
+      : context.next
+        ? "A clear gap before the next block"
+        : "The rest of this workday is open";
   elements.currentTag.textContent = "";
   elements.currentTag.classList.add("hidden");
-  elements.countdownLabel.textContent = context.next ? "Next block in" : "Free time";
-  elements.countdown.textContent = context.freeUntil
-    ? formatCountdown(context.freeUntil - now)
-    : "—";
+  elements.countdownLabel.textContent =
+    context.phase === "before-workday"
+      ? "Workday starts in"
+      : context.next
+        ? "Next block in"
+        : "Free time";
+  elements.countdown.textContent =
+    context.phase === "before-workday"
+      ? formatCountdown(context.dayStartAt - now)
+      : context.freeUntil
+        ? formatCountdown(context.freeUntil - now)
+        : "—";
   elements.progressFill.style.width = "0%";
 }
 
@@ -160,6 +176,15 @@ function render() {
   renderCurrent(now);
   renderNext(now);
   renderActions();
+  if (context.invalidBlocks.length) {
+    showError(
+      `${context.invalidBlocks.length} block ${
+        context.invalidBlocks.length === 1 ? "uses" : "use"
+      } a local time invalid after a clock or time-zone change. Edit it in the planner.`
+    );
+  } else if (context.boundaryWarnings.length) {
+    showError(context.boundaryWarnings[0]);
+  }
   elements.freeTime.textContent = context.current
     ? context.current.endAt <= now
       ? `${formatMinutes(
@@ -169,7 +194,9 @@ function render() {
           Math.ceil((context.current.endAt - now) / 60_000)
         )} left in this block`
     : context.freeUntil
-      ? `${formatMinutes(context.freeMinutes)} free`
+      ? `${formatMinutes(context.freeMinutes)} free ${
+          context.phase === "before-workday" ? "inside the workday" : ""
+        }`.trim()
       : "Outside workday hours";
 }
 
@@ -177,15 +204,12 @@ async function updateAction(status) {
   if (!actionableBlock) {
     return;
   }
-  const now = Date.now();
-  const updated = setBlockStatus(actionableBlock, status, now);
-  state = {
-    ...state,
-    blocks: state.blocks.map((block) =>
-      block.id === actionableBlock.id ? updated : block
-    )
-  };
-  state = await saveState(state, { now });
+  const response = await sendStateCommand({
+    name: "set-status",
+    blockId: actionableBlock.id,
+    status
+  });
+  state = response.state;
   showError("");
   render();
 }
@@ -221,7 +245,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 async function initialize() {
   try {
-    state = await loadState({ maintain: true });
+    state = (await requestState()).state;
     showError("");
     render();
     setInterval(render, 1_000);

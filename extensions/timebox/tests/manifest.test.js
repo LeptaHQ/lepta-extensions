@@ -64,3 +64,12 @@ test("planner and popup reference only existing local resources", async () => {
     );
   }
 });
+
+test("UI contexts send commands instead of writing full state snapshots", async () => {
+  for (const script of ["planner.js", "popup.js"]) {
+    const source = await readFile(resolve(ROOT, script), "utf8");
+    assert.match(source, /sendStateCommand/);
+    assert.doesNotMatch(source, /\bsaveState\b/);
+    assert.doesNotMatch(source, /\bloadState\b/);
+  }
+});

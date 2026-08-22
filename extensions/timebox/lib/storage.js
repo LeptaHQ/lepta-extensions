@@ -1,15 +1,14 @@
 import {
   SCHEDULED_EVENT_KEY,
   STATE_KEY,
-  applyMaintenance,
+  TimeboxValidationError,
   createDefaultState,
   sanitizeState,
   sanitizeStateWithReport
 } from "./core.js";
 
 export const extensionApi = globalThis.browser ?? globalThis.chrome;
-
-let updateQueue = Promise.resolve();
+export const STATE_COMMAND_MESSAGE = "timebox-state-command";
 
 function requireStorage() {
   if (!extensionApi?.storage?.local) {
@@ -17,7 +16,7 @@ function requireStorage() {
   }
 }
 
-export async function loadState({ maintain = false, now = Date.now() } = {}) {
+export async function loadState({ now = Date.now() } = {}) {
   requireStorage();
   const stored = await extensionApi.storage.local.get(STATE_KEY);
   if (!stored[STATE_KEY]) {
@@ -30,14 +29,7 @@ export async function loadState({ maintain = false, now = Date.now() } = {}) {
   if (warnings.length) {
     console.warn("Timebox repaired stored data.", warnings);
   }
-  if (!maintain) {
-    return state;
-  }
-  const maintained = applyMaintenance(state, now).state;
-  if (JSON.stringify(maintained) !== JSON.stringify(stored[STATE_KEY])) {
-    await extensionApi.storage.local.set({ [STATE_KEY]: maintained });
-  }
-  return maintained;
+  return state;
 }
 
 export async function saveState(nextState, { now = Date.now() } = {}) {
@@ -48,17 +40,6 @@ export async function saveState(nextState, { now = Date.now() } = {}) {
   return state;
 }
 
-export function updateState(update, options = {}) {
-  const operation = updateQueue.then(async () => {
-    const current = await loadState(options);
-    const draft = structuredClone(current);
-    const result = await update(draft);
-    return saveState(result ?? draft, options);
-  });
-  updateQueue = operation.catch(() => undefined);
-  return operation;
-}
-
 export async function loadScheduledEvent() {
   requireStorage();
   const stored = await extensionApi.storage.local.get(SCHEDULED_EVENT_KEY);
@@ -66,8 +47,9 @@ export async function loadScheduledEvent() {
   if (
     !event ||
     typeof event !== "object" ||
-    typeof event.kind !== "string" ||
-    !Number.isFinite(event.when)
+    typeof event.token !== "string" ||
+    !Number.isFinite(event.when) ||
+    !Array.isArray(event.events)
   ) {
     return null;
   }
@@ -82,4 +64,30 @@ export async function saveScheduledEvent(event) {
   }
   await extensionApi.storage.local.set({ [SCHEDULED_EVENT_KEY]: event });
   return event;
+}
+
+function unwrapCommandResponse(response) {
+  if (!response || response.ok !== true) {
+    const details = response?.error;
+    if (details?.name === "TimeboxValidationError" && details.errors?.length) {
+      throw new TimeboxValidationError(details.errors);
+    }
+    throw new Error(details?.message || "Timebox background service is unavailable.");
+  }
+  return response;
+}
+
+export async function sendStateCommand(command) {
+  if (!extensionApi?.runtime?.sendMessage) {
+    throw new Error("Timebox background service is unavailable.");
+  }
+  const response = await extensionApi.runtime.sendMessage({
+    type: STATE_COMMAND_MESSAGE,
+    command
+  });
+  return unwrapCommandResponse(response);
+}
+
+export function requestState() {
+  return sendStateCommand({ name: "get-state" });
 }

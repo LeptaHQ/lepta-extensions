@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { STATE_KEY, createDefaultState } from "../lib/core.js";
 
-test("maintained loads do not rewrite already-maintained state", async () => {
+test("loading existing state is read-only outside the service-worker queue", async () => {
   const now = new Date(2026, 7, 22, 12, 0).getTime();
   const stored = {
     [STATE_KEY]: createDefaultState(now - 1_000)
@@ -27,8 +27,7 @@ test("maintained loads do not rewrite already-maintained state", async () => {
   };
 
   const { loadState } = await import(`../lib/storage.js?test=${Date.now()}`);
-  await loadState({ maintain: true, now });
-  assert.equal(writes, 1, "first maintenance records the current local day");
-  await loadState({ maintain: true, now: now + 500 });
-  assert.equal(writes, 1, "idle maintenance must not write again");
+  await loadState({ now });
+  await loadState({ now: now + 500 });
+  assert.equal(writes, 0);
 });

@@ -1,54 +1,57 @@
 import {
   SCHEDULED_EVENT_KEY,
   STATE_KEY,
-  selectNextEvent
+  selectNextEventBatch
 } from "./lib/core.js";
 import {
+  NEXT_EVENT_ALARM_PREFIX,
+  alarmNameForSchedule,
+  notificationForEvent,
+  validateDueSchedule
+} from "./lib/alarms.js";
+import {
+  createSerializedStateProcessor,
+  serializeCommandError
+} from "./lib/commands.js";
+import {
+  STATE_COMMAND_MESSAGE,
   extensionApi,
   loadScheduledEvent,
   loadState,
-  saveScheduledEvent
+  saveScheduledEvent,
+  saveState
 } from "./lib/storage.js";
 
-export const NEXT_EVENT_ALARM = "timebox-next-event";
+export { NEXT_EVENT_ALARM_PREFIX };
 export const TIME_ZONE_RECHECK_ALARM = "timebox-time-zone-recheck";
 
 let rebuildQueue = Promise.resolve();
 
-export function notificationForEvent(event, block, leadMinutes) {
-  if (!event || !block) {
-    return null;
-  }
-  if (event.kind === "reminder") {
-    return {
-      title: `${block.label} starts soon`,
-      message: `Your block starts in ${leadMinutes} minute${leadMinutes === 1 ? "" : "s"}.`
-    };
-  }
-  if (event.kind === "start") {
-    return {
-      title: "Timebox starts now",
-      message: block.label
-    };
-  }
-  if (event.kind === "end") {
-    return {
-      title: "Timebox complete",
-      message: `${block.label} has reached its planned end.`
-    };
-  }
-  return null;
+const processStateCommand = createSerializedStateProcessor({
+  load: () => loadState(),
+  save: (state, now) => saveState(state, { now })
+});
+
+async function clearNextEventAlarms() {
+  const alarms = await extensionApi.alarms.getAll();
+  await Promise.all(
+    alarms
+      .filter((alarm) => alarm.name.startsWith(NEXT_EVENT_ALARM_PREFIX))
+      .map((alarm) => extensionApi.alarms.clear(alarm.name))
+  );
 }
 
 async function rebuildAlarm(now = Date.now()) {
-  const state = await loadState({ maintain: true, now });
-  const event = selectNextEvent(state, now);
-  await extensionApi.alarms.clear(NEXT_EVENT_ALARM);
-  await saveScheduledEvent(event);
-  if (event) {
-    extensionApi.alarms.create(NEXT_EVENT_ALARM, { when: event.when });
+  const state = await loadState({ now });
+  const schedule = selectNextEventBatch(state, now);
+  await clearNextEventAlarms();
+  await saveScheduledEvent(schedule);
+  if (schedule) {
+    extensionApi.alarms.create(alarmNameForSchedule(schedule), {
+      when: schedule.when
+    });
   }
-  return event;
+  return schedule;
 }
 
 async function ensureTimeZoneRecheck() {
@@ -69,45 +72,86 @@ function queueRebuild(now = Date.now()) {
   return operation;
 }
 
-async function handleAlarm(alarm) {
-  if (alarm.name === TIME_ZONE_RECHECK_ALARM) {
-    await queueRebuild();
+async function runMaintenance() {
+  return processStateCommand({ name: "maintenance" });
+}
+
+async function createDueNotifications(events, schedule, state) {
+  if (!state.settings.notificationsEnabled) {
     return;
   }
-  if (alarm.name !== NEXT_EVENT_ALARM) {
-    return;
-  }
-  const [event, state] = await Promise.all([
-    loadScheduledEvent(),
-    loadState({ maintain: true })
-  ]);
-  if (
-    event &&
-    state.settings.notificationsEnabled &&
-    event.kind !== "rollover"
-  ) {
-    const block = state.blocks.find((candidate) => candidate.id === event.blockId);
+  for (const event of events) {
+    if (event.kind === "rollover") {
+      continue;
+    }
+    const block = state.blocks.find(
+      (candidate) => candidate.id === event.blockId
+    );
     const notification = notificationForEvent(
       event,
       block,
       state.settings.reminderLeadMinutes
     );
-    if (notification) {
-      await extensionApi.notifications.create(`timebox-${event.kind}-${event.blockId}`, {
+    if (!notification) {
+      continue;
+    }
+    await extensionApi.notifications.create(
+      `timebox-${schedule.token}-${event.kind}-${event.blockId}`,
+      {
         type: "basic",
         iconUrl: "assets/icon-128.png",
         title: notification.title,
         message: notification.message,
         priority: 1
-      });
-    }
+      }
+    );
   }
-  const firedAt = event?.when ?? alarm.scheduledTime ?? Date.now();
-  await queueRebuild(Math.max(Date.now(), firedAt + 1_000));
 }
 
+async function handleAlarm(alarm) {
+  if (alarm.name === TIME_ZONE_RECHECK_ALARM) {
+    await runMaintenance();
+    await queueRebuild();
+    return;
+  }
+  if (!alarm.name.startsWith(NEXT_EVENT_ALARM_PREFIX)) {
+    return;
+  }
+
+  const now = Date.now();
+  const [schedule, stateResponse] = await Promise.all([
+    loadScheduledEvent(),
+    processStateCommand({ name: "get-state" })
+  ]);
+  const state = stateResponse.state;
+  const due = validateDueSchedule({ alarm, schedule, state, now });
+  if (due.valid) {
+    await createDueNotifications(due.events, schedule, state);
+  } else {
+    console.info(`Timebox suppressed a ${due.reason} alarm.`);
+  }
+
+  await runMaintenance();
+  const firedAt = schedule?.when ?? alarm.scheduledTime ?? now;
+  await queueRebuild(Math.max(Date.now(), firedAt + 1));
+}
+
+extensionApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== STATE_COMMAND_MESSAGE) {
+    return false;
+  }
+  void processStateCommand(message.command)
+    .then(({ state, result }) => {
+      sendResponse({ ok: true, state, result });
+    })
+    .catch((error) => {
+      sendResponse({ ok: false, error: serializeCommandError(error) });
+    });
+  return true;
+});
+
 extensionApi.runtime.onInstalled.addListener((details) => {
-  void queueRebuild();
+  void runMaintenance().then(() => queueRebuild());
   void ensureTimeZoneRecheck();
   if (details.reason === "install") {
     void extensionApi.runtime.openOptionsPage();
@@ -115,7 +159,7 @@ extensionApi.runtime.onInstalled.addListener((details) => {
 });
 
 extensionApi.runtime.onStartup.addListener(() => {
-  void queueRebuild();
+  void runMaintenance().then(() => queueRebuild());
   void ensureTimeZoneRecheck();
 });
 
@@ -139,4 +183,11 @@ extensionApi.alarms.onAlarm.addListener((alarm) => {
   });
 });
 
-void queueRebuild();
+void runMaintenance()
+  .then(() => queueRebuild())
+  .catch((error) => {
+    console.error("Timebox could not initialize its local state.", error);
+  });
+void ensureTimeZoneRecheck().catch((error) => {
+  console.error("Timebox could not schedule its time-zone recheck.", error);
+});
