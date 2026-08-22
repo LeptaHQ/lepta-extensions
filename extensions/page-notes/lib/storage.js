@@ -27,7 +27,10 @@ export async function loadState() {
 
   const state = sanitizeState(rawState);
   assertWithinStorageLimit(state);
-  if (rawState.version !== STATE_VERSION) {
+  if (
+    rawState.version !== STATE_VERSION ||
+    JSON.stringify(rawState) !== JSON.stringify(state)
+  ) {
     await extensionApi.storage.local.set({ [STATE_KEY]: state });
   }
   return state;

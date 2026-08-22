@@ -7,13 +7,18 @@ import {
   MAX_STATE_BYTES,
   assertWithinStorageLimit,
   createDefaultState,
+  createNavigationResolutionTombstones,
   createTextQuoteAnchor,
   decideTextQuoteAnchor,
   filterAndSortEntries,
   getEntriesForPage,
+  getPageApplicationPlan,
   getPageIdentity,
   mergeImportedState,
+  replaceDocumentResolutionReport,
+  sanitizeDocumentResolutionReports,
   sanitizeState,
+  summarizeDocumentResolutions,
   upsertEntry
 } from "../lib/core.js";
 
@@ -100,7 +105,7 @@ test("uses the exact normalized hostname for site identity", () => {
   );
 });
 
-test("migrates legacy notes and highlights into a sanitized v2 model", () => {
+test("migrates legacy notes and highlights into a sanitized v3 model", () => {
   const state = sanitizeState({
     version: 1,
     notes: [note({ id: "legacy-note" })],
@@ -109,11 +114,33 @@ test("migrates legacy notes and highlights into a sanitized v2 model", () => {
     createdAt: 50
   });
 
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
   assert.equal(state.entries.length, 2);
   assert.equal(state.entries[0].kind, "note");
   assert.equal(state.entries[1].kind, "highlight");
   assert.equal(state.settings.showMarker, false);
+});
+
+test("migration removes persisted document-specific resolution outcomes", () => {
+  const state = sanitizeState({
+    version: 2,
+    entries: [
+      highlight({
+        resolution: {
+          status: "unresolved",
+          reason: "text-not-found",
+          checkedAt: 500
+        }
+      })
+    ]
+  });
+
+  assert.deepEqual(state.entries[0].resolution, {
+    status: "pending",
+    reason: "",
+    checkedAt: null,
+    resolvedAt: null
+  });
 });
 
 test("sanitization removes malformed entries and unsafe fields", () => {
@@ -184,6 +211,48 @@ test("page lookups include exact-page entries and exact-host site notes", () => 
   assert.deepEqual(
     getEntriesForPage(entries, identity).map((entry) => entry.id),
     ["note-1", "site-note", "highlight-1"]
+  );
+});
+
+test("SPA application plans switch identity before selecting highlights", () => {
+  const firstIdentity = getPageIdentity("https://example.com/first");
+  const entries = sanitizeState({
+    entries: [
+      highlight({ id: "first", url: "https://example.com/first" }),
+      highlight({ id: "second", url: "https://example.com/second" })
+    ]
+  }).entries;
+
+  const plan = getPageApplicationPlan(
+    entries,
+    firstIdentity,
+    "https://example.com/second#section",
+    "Second"
+  );
+
+  assert.equal(plan.identityChanged, true);
+  assert.equal(plan.identity.pageKey, "https://example.com/second");
+  assert.deepEqual(
+    plan.highlights.map((entry) => entry.id),
+    ["second"]
+  );
+});
+
+test("same-page application plans retain identity across fragment changes", () => {
+  const identity = getPageIdentity(
+    "https://example.com/article?view=full#one"
+  );
+  const plan = getPageApplicationPlan(
+    sanitizeState({ entries: [highlight()] }).entries,
+    identity,
+    "https://example.com/article?view=full#two",
+    "Article"
+  );
+
+  assert.equal(plan.identityChanged, false);
+  assert.deepEqual(
+    plan.highlights.map((entry) => entry.id),
+    ["highlight-1"]
   );
 });
 
@@ -363,12 +432,361 @@ test("searches text, title, URL, hostname, and tags then filters and sorts", () 
     ),
     ["alpha"]
   );
+  const ephemeralEntries = entries.map((entry) =>
+    entry.id === "gamma"
+      ? {
+          ...entry,
+          resolution: {
+            status: "unresolved",
+            reason: "text-not-found"
+          }
+        }
+      : entry
+  );
   assert.deepEqual(
-    filterAndSortEntries(entries, { unresolvedOnly: true }).map(
+    filterAndSortEntries(ephemeralEntries, { unresolvedOnly: true }).map(
       (entry) => entry.id
     ),
     ["gamma"]
   );
+});
+
+test("document resolution reports replace per frame without touching state", () => {
+  const state = sanitizeState({ entries: [highlight()] }, 1_000);
+  const before = JSON.stringify(state);
+  let reports = replaceDocumentResolutionReport(
+    [],
+    {
+      tabId: 7,
+      frameId: 0,
+      documentToken: "document-one",
+      pageKey: "https://example.com/article?view=full",
+      checkedAt: 2_000,
+      resolutions: [
+        {
+          id: "highlight-1",
+          status: "resolved",
+          reason: ""
+        }
+      ]
+    },
+    2_000
+  );
+  reports = replaceDocumentResolutionReport(
+    reports,
+    {
+      tabId: 7,
+      frameId: 0,
+      documentToken: "document-two",
+      pageKey: "https://example.com/article?view=full",
+      checkedAt: 2_100,
+      resolutions: [
+        {
+          id: "highlight-1",
+          status: "unresolved",
+          reason: "text-not-found"
+        }
+      ]
+    },
+    2_100
+  );
+  reports = replaceDocumentResolutionReport(
+    reports,
+    {
+      tabId: 7,
+      frameId: 0,
+      documentToken: "late-old-document",
+      pageKey: "https://example.com/old-page",
+      checkedAt: 2_050,
+      resolutions: [
+        {
+          id: "highlight-1",
+          status: "resolved",
+          reason: ""
+        }
+      ]
+    },
+    2_200
+  );
+
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].documentToken, "document-two");
+  assert.equal(JSON.stringify(state), before);
+  assert.equal(state.entries[0].resolution.status, "pending");
+});
+
+test("empty document tombstones reject late resolution reports", () => {
+  let reports = replaceDocumentResolutionReport(
+    [],
+    {
+      tabId: 9,
+      frameId: 0,
+      documentToken: "old-document",
+      pageKey: "https://example.com/old",
+      checkedAt: 3_000,
+      resolutions: [
+        { id: "highlight-1", status: "resolved", reason: "" }
+      ]
+    },
+    3_000
+  );
+  reports = replaceDocumentResolutionReport(
+    reports,
+    {
+      tabId: 9,
+      frameId: 0,
+      documentToken: "new-empty-document",
+      pageKey: "https://example.com/new",
+      checkedAt: 4_000,
+      resolutions: []
+    },
+    4_000
+  );
+  reports = replaceDocumentResolutionReport(
+    reports,
+    {
+      tabId: 9,
+      frameId: 0,
+      documentToken: "late-old-document",
+      pageKey: "https://example.com/old",
+      checkedAt: 4_000,
+      resolutions: [
+        { id: "highlight-1", status: "unresolved", reason: "text-not-found" }
+      ]
+    },
+    4_100
+  );
+
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].documentToken, "new-empty-document");
+  assert.deepEqual(summarizeDocumentResolutions(reports, 4_100), {});
+});
+
+test("same-document navigation preserves child-frame observations", () => {
+  const reports = createNavigationResolutionTombstones(
+    [
+      {
+        tabId: 12,
+        frameId: 0,
+        documentToken: "top-document",
+        pageKey: "https://example.com/one",
+        checkedAt: 5_000,
+        resolutions: [
+          { id: "top-highlight", status: "resolved", reason: "" }
+        ]
+      },
+      {
+        tabId: 12,
+        frameId: 4,
+        documentToken: "child-document",
+        pageKey: "https://frame.example.com/article",
+        checkedAt: 5_000,
+        resolutions: [
+          { id: "frame-highlight", status: "resolved", reason: "" }
+        ]
+      }
+    ],
+    {
+      tabId: 12,
+      pageKey: "https://example.com/two",
+      checkedAt: 6_000
+    },
+    6_000
+  );
+
+  assert.equal(reports.find((report) => report.frameId === 0).resolutions.length, 0);
+  assert.equal(
+    reports.find((report) => report.frameId === 4).resolutions[0].id,
+    "frame-highlight"
+  );
+});
+
+test("full navigation tombstones every observed frame", () => {
+  const reports = createNavigationResolutionTombstones(
+    [
+      {
+        tabId: 12,
+        frameId: 0,
+        documentToken: "top-document",
+        pageKey: "https://example.com/one",
+        checkedAt: 5_000,
+        resolutions: [
+          { id: "top-highlight", status: "resolved", reason: "" }
+        ]
+      },
+      {
+        tabId: 12,
+        frameId: 4,
+        documentToken: "child-document",
+        pageKey: "https://frame.example.com/article",
+        checkedAt: 5_000,
+        resolutions: [
+          { id: "frame-highlight", status: "resolved", reason: "" }
+        ]
+      }
+    ],
+    {
+      tabId: 12,
+      pageKey: "https://example.com/two",
+      allFrames: true,
+      checkedAt: 6_000
+    },
+    6_000
+  );
+
+  assert.equal(reports.every((report) => report.resolutions.length === 0), true);
+});
+
+test("full navigation rejects delayed reports from unobserved child frames", () => {
+  let reports = createNavigationResolutionTombstones(
+    [],
+    {
+      tabId: 15,
+      pageKey: "https://example.com/new",
+      allFrames: true,
+      checkedAt: 6_000
+    },
+    6_000
+  );
+  reports = replaceDocumentResolutionReport(
+    reports,
+    {
+      tabId: 15,
+      frameId: 4,
+      documentToken: "late-child-document",
+      pageKey: "https://frame.example.com/old",
+      checkedAt: 5_000,
+      resolutions: [
+        { id: "frame-highlight", status: "resolved", reason: "" }
+      ]
+    },
+    6_100
+  );
+
+  assert.deepEqual(summarizeDocumentResolutions(reports, 6_100), {});
+});
+
+test("session resolution reports survive serialization and are sanitized", () => {
+  const reports = sanitizeDocumentResolutionReports(
+    JSON.parse(
+      JSON.stringify([
+        {
+          tabId: 7,
+          frameId: 0,
+          documentToken: "expired",
+          pageKey: "https://example.com/old",
+          checkedAt: 1,
+          resolutions: [
+            { id: "highlight-1", status: "resolved", reason: "" }
+          ]
+        },
+        {
+          tabId: 7,
+          frameId: 0,
+          documentToken: "current",
+          pageKey: "https://example.com/article",
+          checkedAt: 1_999_000,
+          resolutions: [
+            {
+              id: "highlight-1",
+              status: "unresolved",
+              reason: "text-not-found"
+            }
+          ]
+        },
+        { tabId: "invalid", resolutions: [] }
+      ])
+    ),
+    2_000_000
+  );
+
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].documentToken, "current");
+  assert.equal(
+    summarizeDocumentResolutions(reports, 2_000_000)["highlight-1"].status,
+    "unresolved"
+  );
+});
+
+test("session resolution reports stay bounded", () => {
+  const reports = sanitizeDocumentResolutionReports(
+    Array.from({ length: 575 }, (_, tabId) => ({
+      tabId,
+      frameId: 0,
+      documentToken: `document-${tabId}`,
+      pageKey: `https://example.com/article/${tabId}`,
+      checkedAt: 10_000 + tabId,
+      resolutions: [
+        { id: "highlight-1", status: "resolved", reason: "" }
+      ]
+    })),
+    20_000
+  );
+
+  assert.equal(reports.length, 500);
+  assert.equal(reports[0].tabId, 75);
+  assert.equal(reports.at(-1).tabId, 574);
+});
+
+test("session resolution reports respect the Chrome 105 byte quota", () => {
+  const reports = sanitizeDocumentResolutionReports(
+    Array.from({ length: 100 }, (_, tabId) => ({
+      tabId,
+      frameId: 0,
+      documentToken: `document-${tabId}`,
+      pageKey: `https://example.com/article/${tabId}`,
+      checkedAt: 10_000 + tabId,
+      resolutions: Array.from({ length: MAX_ENTRIES }, (_, index) => ({
+        id: `${tabId}-${index}-${"x".repeat(110)}`,
+        status: "unresolved",
+        reason: "y".repeat(80)
+      }))
+    })),
+    20_000
+  );
+
+  assert.ok(reports.length < 100);
+  assert.ok(
+    new TextEncoder().encode(JSON.stringify(reports)).byteLength <= 700_000
+  );
+  assert.equal(reports.at(-1).tabId, 99);
+});
+
+test("opposing documents aggregate deterministically without a write loop", () => {
+  const reports = [
+    {
+      tabId: 1,
+      frameId: 0,
+      documentToken: "resolved-document",
+      pageKey: "https://example.com/article?view=full",
+      checkedAt: 3_000,
+      resolutions: [{ id: "highlight-1", status: "resolved", reason: "" }]
+    },
+    {
+      tabId: 2,
+      frameId: 0,
+      documentToken: "unresolved-document",
+      pageKey: "https://example.com/article?view=full",
+      checkedAt: 3_100,
+      resolutions: [
+        {
+          id: "highlight-1",
+          status: "unresolved",
+          reason: "text-not-found"
+        }
+      ]
+    }
+  ];
+
+  const forward = summarizeDocumentResolutions(reports, 3_200);
+  const reverse = summarizeDocumentResolutions([...reports].reverse(), 3_200);
+  assert.deepEqual(forward, reverse);
+  assert.deepEqual(forward["highlight-1"], {
+    status: "unresolved",
+    reason: "varies-by-document",
+    checkedAt: 3_100,
+    documentCount: 2
+  });
 });
 
 test("merges imports by stable ID and keeps the newest version", () => {

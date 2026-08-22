@@ -1,23 +1,10 @@
-::highlight(page-notes-amber) {
-  color: inherit;
-  background-color: rgba(247, 193, 72, 0.52);
-  text-decoration: underline 2px rgba(178, 112, 0, 0.78);
-}
-
-::highlight(page-notes-cobalt) {
-  color: inherit;
-  background-color: rgba(70, 116, 220, 0.34);
-  text-decoration: underline 2px rgba(31, 74, 171, 0.8);
-}
-
-::highlight(page-notes-rose) {
-  color: inherit;
-  background-color: rgba(224, 107, 127, 0.34);
-  text-decoration: underline 2px rgba(164, 55, 78, 0.78);
-}
-
-::highlight(page-notes-mint) {
-  color: inherit;
-  background-color: rgba(75, 184, 148, 0.3);
-  text-decoration: underline 2px rgba(32, 129, 98, 0.78);
+[data-page-notes-owned][data-page-notes-surface="overlay"] {
+  position: fixed !important;
+  z-index: 2147483645 !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  contain: strict !important;
 }

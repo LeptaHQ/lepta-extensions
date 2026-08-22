@@ -2,13 +2,18 @@
   "manifest_version": 3,
   "name": "Page Notes — Notes Where They Matter",
   "short_name": "Page Notes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimum_chrome_version": "105",
   "description": "Keep private notes and careful highlights attached to the pages and sites where they matter.",
   "permissions": [
     "activeTab",
     "contextMenus",
+    "scripting",
     "storage"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js",
