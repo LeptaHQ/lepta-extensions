@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quick Capture Inbox</title>
+    <link rel="stylesheet" href="styles/shared.css">
+    <link rel="stylesheet" href="inbox.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="logo-lockup">
+          <img src="assets/logo.svg" alt="">
+          <div>
+            <strong>Quick Capture</strong>
+            <span>Local-first inbox</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav" aria-label="Quick Capture">
+          <a href="#inbox" class="sidebar-link sidebar-link--active">
+            <span aria-hidden="true">01</span> Inbox
+          </a>
+          <a href="#settings" class="sidebar-link">
+            <span aria-hidden="true">02</span> Settings
+          </a>
+          <a href="#privacy" class="sidebar-link">
+            <span aria-hidden="true">03</span> Privacy
+          </a>
+        </nav>
+        <div class="sidebar-foot">
+          <p><strong id="sidebar-active-count">0</strong> active captures</p>
+          <p>No account. No network. No sync.</p>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <section class="inbox-section" id="inbox" aria-labelledby="inbox-title">
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">Your thinking, caught</p>
+              <h1 id="inbox-title">Capture now. Sort later.</h1>
+              <p>
+                Notes, selections, links, and pages stay private on this device.
+              </p>
+            </div>
+            <a class="button button--ghost" href="#settings">Manage data</a>
+          </header>
+
+          <div class="notice notice--error" id="pending-error" hidden>
+            <div>
+              <strong>Quick Capture needs attention</strong>
+              <p id="pending-error-message"></p>
+            </div>
+            <button
+              class="button button--danger button--small"
+              id="clear-error"
+              type="button"
+            >Clear error</button>
+          </div>
+
+          <form class="quick-composer" id="quick-composer">
+            <div class="composer-copy">
+              <p class="eyebrow">New note</p>
+              <label class="sr-only" for="composer-text">Note text</label>
+              <textarea
+                id="composer-text"
+                rows="3"
+                maxlength="100000"
+                placeholder="Drop a thought into your inbox..."
+              ></textarea>
+            </div>
+            <div class="composer-controls">
+              <label class="field" for="composer-tags">
+                <span>Tags</span>
+                <input
+                  id="composer-tags"
+                  type="text"
+                  maxlength="680"
+                  autocomplete="off"
+                  placeholder="optional, comma separated"
+                >
+              </label>
+              <button class="button button--primary" id="composer-save" type="submit">
+                Save note
+              </button>
+            </div>
+          </form>
+
+          <div class="stats-grid" aria-label="Inbox summary">
+            <article class="stat-card">
+              <span>Active</span>
+              <strong id="stat-active">0</strong>
+              <small>ready to process</small>
+            </article>
+            <article class="stat-card">
+              <span>Pinned</span>
+              <strong id="stat-pinned">0</strong>
+              <small>kept at the top</small>
+            </article>
+            <article class="stat-card">
+              <span>Archived</span>
+              <strong id="stat-archived">0</strong>
+              <small>out of the way</small>
+            </article>
+            <article class="stat-card stat-card--storage">
+              <span>Local storage</span>
+              <strong id="stat-storage">0 B</strong>
+              <div class="storage-meter" aria-hidden="true">
+                <span id="storage-meter-fill"></span>
+              </div>
+              <small id="storage-description">Calculating usage...</small>
+            </article>
+          </div>
+
+          <div class="toolbar" aria-label="Inbox filters">
+            <label class="search-field" for="search">
+              <span aria-hidden="true">/</span>
+              <input
+                id="search"
+                type="search"
+                autocomplete="off"
+                placeholder="Search text, title, URL, or tags"
+              >
+            </label>
+            <label class="sr-only" for="type-filter">Capture type</label>
+            <select id="type-filter">
+              <option value="all">All types</option>
+              <option value="note">Notes</option>
+              <option value="selection">Selections</option>
+              <option value="link">Links</option>
+              <option value="page">Pages</option>
+            </select>
+            <label class="sr-only" for="status-filter">Capture status</label>
+            <select id="status-filter">
+              <option value="inbox">Inbox</option>
+              <option value="pinned">Pinned</option>
+              <option value="archived">Archived</option>
+              <option value="all">All statuses</option>
+            </select>
+            <label class="sr-only" for="sort">Sort captures</label>
+            <select id="sort">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="updated">Recently updated</option>
+              <option value="title">Title A-Z</option>
+            </select>
+            <button class="button button--ghost button--small" id="clear-filters" type="button">
+              Reset
+            </button>
+          </div>
+
+          <div class="list-heading">
+            <div>
+              <h2>Inbox</h2>
+              <p id="result-count">0 captures</p>
+            </div>
+            <button
+              class="button button--ghost button--small"
+              id="select-visible"
+              type="button"
+            >Select visible</button>
+          </div>
+
+          <div class="bulk-bar" id="bulk-bar" hidden>
+            <strong id="selected-count">0 selected</strong>
+            <div>
+              <button class="button button--small" data-bulk-action="archive" type="button">Archive</button>
+              <button class="button button--small" data-bulk-action="unarchive" type="button">Unarchive</button>
+              <button class="button button--small" data-bulk-action="pin" type="button">Pin</button>
+              <button class="button button--small" data-bulk-action="unpin" type="button">Unpin</button>
+              <button class="button button--danger button--small" data-bulk-action="delete" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div class="capture-list" id="capture-list"></div>
+
+          <div class="empty-state" id="empty-state" hidden>
+            <img src="assets/logo.svg" alt="">
+            <h2 id="empty-title">Your inbox is clear</h2>
+            <p id="empty-message">
+              Capture a thought above, use the popup, or right-click selected text.
+            </p>
+            <button class="button button--teal" id="empty-action" type="button">
+              Write a note
+            </button>
+          </div>
+
+          <button class="button load-more" id="load-more" type="button" hidden>
+            Show more captures
+          </button>
+          <p class="status page-status" id="page-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="settings-section" id="settings" aria-labelledby="settings-title">
+          <header class="section-header">
+            <div>
+              <p class="eyebrow">Make it yours</p>
+              <h2 id="settings-title">Settings</h2>
+            </div>
+            <p>Every setting is stored locally with your inbox.</p>
+          </header>
+
+          <form class="settings-card" id="settings-form">
+            <div class="settings-grid">
+              <label class="field" for="post-capture">
+                <span>After a popup capture</span>
+                <select id="post-capture">
+                  <option value="stay">Clear and keep popup open</option>
+                  <option value="close">Close popup</option>
+                  <option value="open-inbox">Open inbox</option>
+                </select>
+              </label>
+              <label class="field" for="badge-mode">
+                <span>Toolbar badge</span>
+                <select id="badge-mode">
+                  <option value="unarchived">Unarchived count</option>
+                  <option value="inbox">All captures count</option>
+                  <option value="none">No count</option>
+                </select>
+              </label>
+              <label class="field" for="default-tags">
+                <span>Default tags</span>
+                <input
+                  id="default-tags"
+                  type="text"
+                  maxlength="680"
+                  autocomplete="off"
+                  placeholder="inbox, personal"
+                >
+                <small>Added to every new capture.</small>
+              </label>
+              <label class="field" for="auto-archive-days">
+                <span>Auto-archive age</span>
+                <input
+                  id="auto-archive-days"
+                  type="number"
+                  min="0"
+                  max="3650"
+                  step="1"
+                  inputmode="numeric"
+                >
+                <small>Use 0 for off. Pinned captures are never auto-archived.</small>
+              </label>
+              <label class="field" for="theme">
+                <span>Theme</span>
+                <select id="theme">
+                  <option value="system">Follow system</option>
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </select>
+              </label>
+            </div>
+            <div class="settings-actions">
+              <button class="button button--primary" type="submit">Save settings</button>
+              <span id="retention-description">Auto-archive is off.</span>
+            </div>
+          </form>
+
+          <div class="settings-columns">
+            <article class="settings-card">
+              <p class="eyebrow">Portable by choice</p>
+              <h3>Export and import</h3>
+              <p>
+                Download a versioned JSON backup or bring one back. Files never
+                leave your computer.
+              </p>
+              <div class="data-actions">
+                <button class="button button--teal" id="export-data" type="button">
+                  Export JSON
+                </button>
+                <label class="field import-mode" for="import-mode">
+                  <span>Import behavior</span>
+                  <select id="import-mode">
+                    <option value="merge">Merge with inbox</option>
+                    <option value="replace">Replace inbox</option>
+                  </select>
+                </label>
+                <button class="button" id="choose-import" type="button">Choose JSON</button>
+                <input id="import-file" type="file" accept="application/json,.json" hidden>
+              </div>
+            </article>
+
+            <article class="settings-card">
+              <p class="eyebrow">Storage care</p>
+              <h3>Retention and cleanup</h3>
+              <p id="oldest-description">No captures stored yet.</p>
+              <div class="data-actions">
+                <button class="button button--danger" id="clear-archive" type="button">
+                  Clear archive
+                </button>
+                <button class="button button--danger" id="clear-all" type="button">
+                  Clear everything
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="privacy-section" id="privacy" aria-labelledby="privacy-title">
+          <div>
+            <p class="eyebrow">Local-only privacy</p>
+            <h2 id="privacy-title">Your inbox does not phone home.</h2>
+          </div>
+          <div class="privacy-grid">
+            <article>
+              <strong>No accounts or sync</strong>
+              <p>Captures live in Chrome local extension storage on this device.</p>
+            </article>
+            <article>
+              <strong>No analytics or network calls</strong>
+              <p>Quick Capture has no servers, tracking scripts, or external APIs.</p>
+            </article>
+            <article>
+              <strong>Minimal source context</strong>
+              <p>Only text, titles, safe URLs, tags, and short selection context are saved.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="shortcuts-section" aria-labelledby="shortcuts-title">
+          <div>
+            <p class="eyebrow">Stay in flow</p>
+            <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+          </div>
+          <dl>
+            <div><dt><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd></dt><dd>Save the focused note</dd></div>
+            <div><dt><kbd>/</kbd></dt><dd>Focus inbox search</dd></div>
+            <div><dt><kbd>N</kbd></dt><dd>Focus the new-note composer</dd></div>
+            <div><dt><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></dt><dd>Open inbox</dd></div>
+            <div><dt><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></dt><dd>Capture current page</dd></div>
+            <div><dt>Address bar: <kbd>capture</kbd></dt><dd>Save typed text or open the inbox</dd></div>
+          </dl>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="edit-dialog" id="edit-dialog">
+      <form id="edit-form" aria-labelledby="edit-dialog-title">
+        <header>
+          <div>
+            <p class="eyebrow">Edit capture</p>
+            <h2 id="edit-dialog-title">Update item</h2>
+          </div>
+          <button
+            class="icon-button"
+            id="close-edit"
+            type="button"
+            aria-label="Close editor"
+          >&times;</button>
+        </header>
+        <label class="field" for="edit-title">
+          <span>Title</span>
+          <input id="edit-title" type="text" maxlength="500">
+        </label>
+        <label class="field" for="edit-text">
+          <span>Text</span>
+          <textarea id="edit-text" rows="9" maxlength="100000"></textarea>
+        </label>
+        <label class="field" for="edit-url">
+          <span>Source URL</span>
+          <input id="edit-url" type="url" maxlength="4096">
+        </label>
+        <label class="field" for="edit-tags">
+          <span>Tags</span>
+          <input id="edit-tags" type="text" maxlength="680">
+        </label>
+        <footer>
+          <button class="button button--ghost" id="cancel-edit" type="button">Cancel</button>
+          <button class="button button--primary" id="save-edit" type="submit">Save changes</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script type="module" src="inbox.js"></script>
+  </body>
+</html>
