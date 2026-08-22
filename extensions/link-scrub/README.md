@@ -19,6 +19,8 @@ Unknown parameters remain untouched. Additional exact parameter names and exclud
 ## Privacy
 
 Link Scrub has no network calls, analytics, accounts, or remote configuration. Settings and aggregate cleanup totals use local extension storage only.
+Its content runtimes are injected in Chrome's isolated world and are not
+published as web-accessible resources.
 
 ## Permissions
 
@@ -42,4 +44,8 @@ Run these commands from the repository root:
 node extensions/link-scrub/scripts/generate-icons.mjs
 node --test extensions/link-scrub/tests/*.test.js
 find extensions/link-scrub -name '*.js' -exec node --check {} \;
+node extensions/link-scrub/scripts/smoke-test.mjs
 ```
+
+The smoke test launches an isolated unpacked Chrome profile against a local HTTP
+page. Set `CHROME_PATH` when Chrome is not installed in a standard location.

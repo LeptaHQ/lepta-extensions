@@ -1,16 +1,19 @@
 void (async () => {
-  const [
-    {
-      cleanUrl,
-      createHostnameExclusionMatcher,
-      createTrackingParameterMatcher,
-      isUrlExcluded
-    },
-    { STATE_KEY, getSettingsFingerprint, sanitizeState }
-  ] = await Promise.all([
-    import(chrome.runtime.getURL("lib/core.js")),
-    import(chrome.runtime.getURL("lib/state.js"))
-  ]);
+  const {
+    cleanUrl,
+    createHostnameExclusionMatcher,
+    createTrackingParameterMatcher,
+    isUrlExcluded
+  } = globalThis.LinkScrubCore ?? {};
+  const {
+    STATE_KEY,
+    getSettingsFingerprint,
+    sanitizeState
+  } = globalThis.LinkScrubState ?? {};
+
+  if (!cleanUrl || !sanitizeState) {
+    throw new Error("Link Scrub content runtimes are unavailable.");
+  }
 
   let state;
   let settingsFingerprint = "";
