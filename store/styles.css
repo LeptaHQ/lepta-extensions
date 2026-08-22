@@ -10,6 +10,7 @@
   --line-strong: rgba(255, 255, 255, 0.17);
   --green: #7cff5b;
   --green-soft: rgba(124, 255, 91, 0.1);
+  --accent-rgb: 124 255 91;
   --green-deep: #1b6726;
   --shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
   font-family:
@@ -57,7 +58,7 @@ button {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid rgba(124, 255, 91, 0.48);
+  outline: 3px solid rgb(var(--accent-rgb) / 0.48);
   outline-offset: 3px;
 }
 
@@ -266,7 +267,7 @@ a:focus-visible {
   height: 9px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 20px rgba(124, 255, 91, 0.6);
+  box-shadow: 0 0 20px rgb(var(--accent-rgb) / 0.6);
   content: "";
 }
 
@@ -277,7 +278,7 @@ a:focus-visible {
 
 .orbit-two {
   inset: 22%;
-  border-color: rgba(124, 255, 91, 0.24);
+  border-color: rgb(var(--accent-rgb) / 0.24);
   animation: orbit-spin 18s linear reverse infinite;
 }
 
@@ -374,14 +375,14 @@ a:focus-visible {
   place-items: center;
   border-right: 1px solid var(--line);
   background:
-    radial-gradient(circle at 40% 20%, rgba(124, 255, 91, 0.14), transparent 38%),
-    #0d100e;
+    radial-gradient(circle at 40% 20%, rgb(var(--accent-rgb) / 0.14), transparent 38%),
+    #0d1013;
 }
 
 .card-visual::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(130deg, transparent 60%, rgba(124, 255, 91, 0.06));
+  background: linear-gradient(130deg, transparent 60%, rgb(var(--accent-rgb) / 0.06));
   content: "";
   pointer-events: none;
 }
@@ -478,7 +479,8 @@ a:focus-visible {
   transition:
     transform 150ms ease,
     background 150ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    filter 150ms ease;
 }
 
 .button:hover {
@@ -488,11 +490,11 @@ a:focus-visible {
 .button.primary {
   color: #071007;
   background: var(--green);
-  box-shadow: 0 12px 28px rgba(124, 255, 91, 0.14);
+  box-shadow: 0 12px 28px rgb(var(--accent-rgb) / 0.14);
 }
 
 .button.primary:hover {
-  background: #a2ff8a;
+  filter: brightness(1.12);
 }
 
 .button.secondary {
@@ -594,7 +596,7 @@ footer > span:last-child {
   padding: 26px;
   color: var(--ink);
   background:
-    radial-gradient(circle at 100% 0%, rgba(124, 255, 91, 0.1), transparent 35%),
+    radial-gradient(circle at 100% 0%, rgb(var(--accent-rgb) / 0.1), transparent 35%),
     #14161a;
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
 }
@@ -689,7 +691,7 @@ code {
   display: grid;
   gap: 7px;
   margin-top: 14px;
-  border: 1px solid rgba(124, 255, 91, 0.18);
+  border: 1px solid rgb(var(--accent-rgb) / 0.18);
   border-radius: 14px;
   padding: 12px;
   background: var(--green-soft);
@@ -787,7 +789,7 @@ code {
   height: 7px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 0 5px rgba(124, 255, 91, 0.1);
+  box-shadow: 0 0 0 5px rgb(var(--accent-rgb) / 0.1);
 }
 
 .detail-title-row h1 {

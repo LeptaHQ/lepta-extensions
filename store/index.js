@@ -11,6 +11,8 @@ function createBadge(label) {
 function createExtensionCard(extension) {
   const article = document.createElement("article");
   article.className = "extension-card";
+  article.style.setProperty("--green", extension.accent);
+  article.style.setProperty("--accent-rgb", extension.accentRgb);
 
   const visual = document.createElement("a");
   visual.className = "card-visual";
@@ -19,7 +21,7 @@ function createExtensionCard(extension) {
 
   const screenshot = document.createElement("img");
   screenshot.src = extension.preview;
-  screenshot.alt = `${extension.name} settings preview`;
+  screenshot.alt = extension.previewAlt;
   visual.append(screenshot);
 
   const content = document.createElement("div");
@@ -60,6 +62,8 @@ function createExtensionCard(extension) {
   installButton.className = "button primary";
   installButton.type = "button";
   installButton.dataset.installExtension = extension.id;
+  installButton.dataset.installAccent = extension.accent;
+  installButton.dataset.installAccentRgb = extension.accentRgb;
   installButton.textContent = "Add to Browser";
 
   actions.append(detailLink, installButton);
@@ -71,6 +75,8 @@ function createExtensionCard(extension) {
 const extensionGrid = document.querySelector("#extensionGrid");
 extensionGrid.replaceChildren(...extensions.map(createExtensionCard));
 document.querySelector("#extensionCount").textContent = String(extensions.length);
+document.querySelector("#extensionNoun").textContent =
+  extensions.length === 1 ? "extension" : "extensions";
 document.querySelector("#collectionCount").textContent = String(
   extensions.length
 ).padStart(2, "0");

@@ -5,16 +5,27 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TOUCH_GRASS_ROOT = resolve(
-  REPOSITORY_ROOT,
-  "extensions",
-  "touch-grass"
-);
+const EXTENSION_CONFIG = {
+  "touch-grass": {
+    localPath: resolve(REPOSITORY_ROOT, "extensions", "touch-grass"),
+    chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null
+  },
+  "quiet-feed": {
+    localPath: resolve(REPOSITORY_ROOT, "extensions", "quiet-feed"),
+    chromeWebStoreUrl: process.env.QUIET_FEED_STORE_URL ?? null
+  }
+};
 const PORT = Number(process.env.PORT ?? 4173);
 const PUBLIC_DOMAIN = "extensions.lepta.app";
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65_535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
+}
+
+for (const { localPath } of Object.values(EXTENSION_CONFIG)) {
+  if (!localPath.startsWith(`${REPOSITORY_ROOT}${sep}`)) {
+    throw new Error("Resolved extension path escaped the repository root.");
+  }
 }
 
 const MIME_TYPES = {
@@ -120,12 +131,7 @@ const server = createServer(async (request, response) => {
   if (url.pathname === "/api/store-config") {
     sendJson(response, 200, {
       publicDomain: PUBLIC_DOMAIN,
-      extensions: {
-        "touch-grass": {
-          localPath: TOUCH_GRASS_ROOT,
-          chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null
-        }
-      }
+      extensions: EXTENSION_CONFIG
     });
     return;
   }

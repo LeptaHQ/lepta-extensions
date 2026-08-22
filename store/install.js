@@ -51,6 +51,18 @@ export async function initializeInstaller() {
 
     selectedExtension = installButton.dataset.installExtension;
     const installConfig = storeConfig?.extensions?.[selectedExtension];
+    dialog.style.setProperty(
+      "--green",
+      installButton.dataset.installAccent ?? "#7cff5b"
+    );
+    dialog.style.setProperty(
+      "--accent-rgb",
+      installButton.dataset.installAccentRgb ?? "124 255 91"
+    );
+    dialog.style.setProperty(
+      "--green-soft",
+      `rgb(${installButton.dataset.installAccentRgb ?? "124 255 91"} / 0.1)`
+    );
 
     if (installConfig?.chromeWebStoreUrl) {
       window.location.assign(installConfig.chromeWebStoreUrl);

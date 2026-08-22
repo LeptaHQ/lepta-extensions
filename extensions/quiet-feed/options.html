@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#08101a" />
+    <title>Quiet Feed — Settings</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <main class="page-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/logo.svg" alt="" />
+          <span>quiet feed</span>
+        </div>
+        <div class="status-pill" id="statusPill">
+          <span></span>
+          <strong id="statusLabel">Filtering active</strong>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Keep the utility. Lose the pull.</p>
+          <h1>Make the useful parts <em>quieter.</em></h1>
+          <p>
+            Remove algorithmic feeds and popularity signals without blocking the
+            websites you still need.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <strong id="siteCount">4</strong>
+            <span>supported sites</span>
+          </div>
+          <div>
+            <strong id="featureCount">0</strong>
+            <span>surfaces hidden</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="master-panel">
+        <div class="master-copy">
+          <span class="wave-mark" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <div>
+            <p class="eyebrow">Master filter</p>
+            <h2 id="masterTitle">Quiet Feed is active</h2>
+            <p id="masterCopy">Changes apply instantly in every open tab.</p>
+          </div>
+        </div>
+        <button class="toggle large-toggle" id="masterToggle" type="button" role="switch"></button>
+      </section>
+
+      <section class="site-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Fine-grained control</p>
+            <h2>Choose what disappears.</h2>
+          </div>
+          <div class="preset-actions">
+            <button class="button secondary" id="resetButton" type="button">
+              Restore defaults
+            </button>
+            <button class="button primary" id="quietAllButton" type="button">
+              Quiet everything
+            </button>
+          </div>
+        </div>
+
+        <div class="site-grid" id="siteGrid"></div>
+      </section>
+
+      <section class="privacy-panel">
+        <div>
+          <p class="eyebrow">Private by default</p>
+          <h2>Your feed settings stay in this browser.</h2>
+        </div>
+        <p>
+          No account, analytics, browsing history upload, or remote configuration.
+          Quiet Feed only changes the supported pages you visit.
+        </p>
+      </section>
+
+      <footer>
+        <span>Quiet Feed by Lepta</span>
+        <span>Version 1.0</span>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

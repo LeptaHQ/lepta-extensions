@@ -6,6 +6,7 @@ Source for the extension catalog at `extensions.lepta.app` and the browser exten
 
 ```text
 extensions/
+  quiet-feed/        Quiet Feed browser extension
   touch-grass/       Touch Grass browser extension
 store/               Lepta Extensions storefront
 scripts/             Repository-level tooling
@@ -26,7 +27,7 @@ Then open [http://localhost:4173](http://localhost:4173). The local **Add to Bro
 ```sh
 npm test
 npm run check
-npm run icons:touch-grass
+npm run icons
 ```
 
 The storefront is dependency-free and ready to deploy from `store/` to Cloudflare Pages with the custom domain `extensions.lepta.app`.

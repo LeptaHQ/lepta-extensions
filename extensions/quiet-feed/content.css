@@ -1,0 +1,155 @@
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-page="home"][data-qf-home-feed="true"]
+  ytd-rich-grid-renderer,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-page="home"][data-qf-home-feed="true"]
+  ytd-two-column-browse-results-renderer
+  #primary {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-reel-shelf-renderer,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-guide-entry-renderer:has(a[href^="/shorts"]),
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-shorts="true"]
+  ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-page="shorts"][data-qf-shorts="true"]
+  ytd-shorts {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-recommendations="true"]
+  #related,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-recommendations="true"]
+  ytd-watch-next-secondary-results-renderer {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-comments="true"]
+  ytd-comments,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-comments="true"]
+  #comments {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-metrics="true"]
+  ytd-video-view-count-renderer,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-metrics="true"]
+  #vote-count-middle,
+html[data-qf-enabled="true"][data-qf-site="youtube"][data-qf-metrics="true"]
+  #info-text {
+  visibility: hidden !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-page="home"][data-qf-home-feed="true"]
+  main
+  [aria-label*="Home Timeline"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-page="home"][data-qf-home-feed="true"]
+  main
+  [aria-label*="Your Home Timeline"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-trends="true"]
+  [data-testid="trend"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-trends="true"]
+  [aria-label*="Trending now"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-trends="true"]
+  [aria-label*="What’s happening"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-suggestions="true"]
+  aside
+  [data-testid="UserCell"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-suggestions="true"]
+  [aria-label*="Who to follow"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-page="explore"][data-qf-explore="true"]
+  main
+  [aria-label*="Explore"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-metrics="true"]
+  [data-testid="reply"]
+  [data-testid="app-text-transition-container"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-metrics="true"]
+  [data-testid="retweet"]
+  [data-testid="app-text-transition-container"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-metrics="true"]
+  [data-testid="like"]
+  [data-testid="app-text-transition-container"],
+html[data-qf-enabled="true"][data-qf-site="x"][data-qf-metrics="true"]
+  [data-testid="viewCount"]
+  [data-testid="app-text-transition-container"] {
+  visibility: hidden !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-page="home"][data-qf-home-feed="true"]
+  main[role="main"],
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-page="reels"][data-qf-reels="true"]
+  main[role="main"],
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-page="explore"][data-qf-explore="true"]
+  main[role="main"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-reels="true"]
+  :is(a[href="/reels"], a[href="/reels/"]),
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-explore="true"]
+  :is(a[href="/explore"], a[href="/explore/"]),
+html[data-qf-enabled="true"][data-qf-site="instagram"][data-qf-suggestions="true"]
+  aside {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="feed"][data-qf-home-feed="true"]
+  shreddit-feed,
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="feed"][data-qf-home-feed="true"]
+  [data-testid="post-container"],
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="feed"][data-qf-home-feed="true"]
+  #siteTable,
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="popular"][data-qf-popular="true"]
+  shreddit-feed,
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="popular"][data-qf-popular="true"]
+  [data-testid="post-container"],
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="popular"][data-qf-popular="true"]
+  #siteTable {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-recommendations="true"]
+  [data-testid="related-posts"],
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-recommendations="true"]
+  shreddit-post
+  [slot="recirc"] {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="post"][data-qf-comments="true"]
+  shreddit-comment-tree,
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="post"][data-qf-comments="true"]
+  [data-testid="comment"],
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-page="post"][data-qf-comments="true"]
+  .commentarea
+  .sitetable {
+  display: none !important;
+}
+
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-metrics="true"]
+  shreddit-post-score,
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-metrics="true"]
+  [data-click-id="score"],
+html[data-qf-enabled="true"][data-qf-site="reddit"][data-qf-metrics="true"]
+  .thing
+  :is(.score, .rank) {
+  visibility: hidden !important;
+}

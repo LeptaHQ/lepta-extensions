@@ -67,7 +67,7 @@
           <div class="browser-frame">
             <div class="browser-bar" aria-hidden="true">
               <span></span><span></span><span></span>
-              <i>Touch Grass settings</i>
+              <i id="previewLabel">Extension settings</i>
             </div>
             <img id="detailPreview" src="" alt="" />
           </div>
@@ -86,12 +86,9 @@
 
       <section class="showcase-section">
         <div class="showcase-copy">
-          <p class="eyebrow">A deliberate interruption</p>
-          <h2>Your boundary should feel unmistakable.</h2>
-          <p>
-            Instead of a broken page or a guilt trip, Touch Grass gives you the
-            message you chose and a clean way back to your day.
-          </p>
+          <p class="eyebrow" id="showcaseEyebrow"></p>
+          <h2 id="showcaseTitle"></h2>
+          <p id="showcaseDescription"></p>
         </div>
         <div class="showcase-image">
           <img id="blockedPreview" src="" alt="" />
@@ -102,10 +99,7 @@
         <div class="trust-copy">
           <p class="eyebrow">Transparent by default</p>
           <h2>Know what you are adding.</h2>
-          <p>
-            Touch Grass has no account, analytics SDK, or remote data service.
-            Its permissions exist only to enforce the rules you create.
-          </p>
+          <p id="trustDescription"></p>
         </div>
         <div class="permission-list" id="permissionList"></div>
       </section>
@@ -141,7 +135,7 @@
 
       <p class="dialog-intro">
         Chrome only installs published extensions from its official store. During
-        development, load Touch Grass directly from this project folder.
+        development, load this extension directly from its project folder.
       </p>
 
       <ol class="install-steps">

@@ -24,6 +24,15 @@ function renderNotFound() {
 
 function renderExtension(extension) {
   document.title = `${extension.name} — Lepta Extensions`;
+  document.documentElement.style.setProperty("--green", extension.accent);
+  document.documentElement.style.setProperty(
+    "--green-soft",
+    `rgb(${extension.accentRgb} / 0.1)`
+  );
+  document.documentElement.style.setProperty(
+    "--accent-rgb",
+    extension.accentRgb
+  );
   document.querySelector("#detailIcon").src = extension.icon;
   document.querySelector("#detailName").textContent = extension.name;
   document.querySelector("#detailStatus").textContent = extension.status;
@@ -34,14 +43,27 @@ function renderExtension(extension) {
     `Version ${extension.version}`;
   document.querySelector("#detailInstallButton").dataset.installExtension =
     extension.id;
+  document.querySelector("#detailInstallButton").dataset.installAccent =
+    extension.accent;
+  document.querySelector("#detailInstallButton").dataset.installAccentRgb =
+    extension.accentRgb;
 
   const preview = document.querySelector("#detailPreview");
   preview.src = extension.preview;
-  preview.alt = `${extension.name} settings`;
+  preview.alt = extension.previewAlt;
+  document.querySelector("#previewLabel").textContent = extension.previewLabel;
 
   const blockedPreview = document.querySelector("#blockedPreview");
   blockedPreview.src = extension.blockedPreview;
-  blockedPreview.alt = `${extension.name} blocked website screen`;
+  blockedPreview.alt = extension.blockedPreviewAlt;
+  document.querySelector("#showcaseEyebrow").textContent =
+    extension.showcase.eyebrow;
+  document.querySelector("#showcaseTitle").textContent =
+    extension.showcase.title;
+  document.querySelector("#showcaseDescription").textContent =
+    extension.showcase.description;
+  document.querySelector("#trustDescription").textContent =
+    extension.trustDescription;
 
   const badges = extension.badges.map((label) => {
     const badge = document.createElement("span");
