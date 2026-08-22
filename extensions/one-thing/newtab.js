@@ -4,6 +4,7 @@ import {
   formatTimer,
   sanitizeState
 } from "./lib/core.js";
+import { createPriorityFormAction } from "./lib/actions.js";
 import {
   dispatchStateAction,
   extensionApi
@@ -58,6 +59,7 @@ const elements = {
 
 let state;
 let formMode = "create";
+let formPriorityId = null;
 let selectedTimerMode = "focus";
 let toastTimeout;
 let finishingTimer = false;
@@ -256,6 +258,7 @@ function setDeadlineChoice(deadline) {
 function openPriorityDialog(mode) {
   formMode = mode;
   const current = state.current;
+  formPriorityId = mode === "create" ? null : current?.id ?? null;
   const isEdit = mode === "edit";
   const isReplacingActive = mode === "replace" && current && !current.completedAt;
 
@@ -294,6 +297,7 @@ function closePriorityDialog() {
   if (elements.priorityDialog.open) {
     elements.priorityDialog.close();
   }
+  formPriorityId = null;
 }
 
 async function handlePrioritySubmit(event) {
@@ -301,20 +305,11 @@ async function handlePrioritySubmit(event) {
   elements.savePriorityButton.disabled = true;
   try {
     const input = formValues();
-    const action =
-      formMode === "edit"
-        ? {
-            type: "priority-edit",
-            priorityId: state.current.id,
-            input
-          }
-        : formMode === "replace"
-          ? {
-              type: "priority-replace",
-              priorityId: state.current.id,
-              input
-            }
-          : { type: "priority-create", input };
+    const action = createPriorityFormAction(
+      formMode,
+      input,
+      formPriorityId
+    );
     await persist(action);
     closePriorityDialog();
   } catch (error) {

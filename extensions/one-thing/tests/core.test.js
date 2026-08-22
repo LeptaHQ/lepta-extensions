@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { createPriorityFormAction } from "../lib/actions.js";
 import {
   MAX_HISTORY,
   UNDO_WINDOW_MS,
@@ -119,7 +120,7 @@ test("migrates legacy state and sanitizes unsafe values", () => {
     200
   );
 
-  assert.equal(state.version, 3);
+  assert.equal(state.version, 4);
   assert.equal(state.current.title, "Focus on launch");
   assert.equal(state.current.deadline, "today");
   assert.equal(state.settings.theme, "dark");
@@ -200,6 +201,25 @@ test("serial actions preserve unrelated latest state and reject stale priorities
   );
 });
 
+test("an open edit keeps its original priority identity across a storage update", () => {
+  let state = setPriority({}, { title: "Priority A" }, 1_000);
+  const openedPriorityId = state.current.id;
+  const staleEdit = createPriorityFormAction(
+    "edit",
+    { title: "Stale edit of A", deadline: "today" },
+    openedPriorityId
+  );
+
+  state = replacePriority(state, { title: "Priority B" }, 2_000);
+  assert.notEqual(state.current.id, openedPriorityId);
+  assert.equal(staleEdit.priorityId, openedPriorityId);
+  assert.throws(
+    () => reduceStateAction(state, staleEdit, 3_000),
+    /changed in another tab/
+  );
+  assert.equal(state.current.title, "Priority B");
+});
+
 test("rejects a stale timer start instead of replacing an active timer", () => {
   let state = setPriority({}, { title: "Review the release" }, 1_000);
   const startAction = {
@@ -251,4 +271,69 @@ test("completes, undoes, edits, and intentionally replaces priorities", () => {
     () => undoCompletion(state, 5_000 + UNDO_WINDOW_MS + 1),
     /undo window/
   );
+});
+
+for (const seededCount of [MAX_HISTORY, MAX_HISTORY + 25]) {
+  test(`undo restores retained history after completing with ${seededCount} seeded entries`, () => {
+    const seededHistory = Array.from({ length: seededCount }, (_, index) => ({
+      id: `seed-${index}`,
+      priorityId: `seed-priority-${index}`,
+      title: `Seed priority ${index}`,
+      outcome: "completed",
+      startedAt: index,
+      endedAt: index
+    }));
+    const expectedIds = sanitizeState({ history: seededHistory }, 1_000).history.map(
+      (entry) => entry.id
+    );
+    let state = setPriority(
+      { history: seededHistory },
+      { title: "Boundary priority" },
+      2_000
+    );
+
+    state = completePriority(state, 3_000);
+    assert.equal(state.history.length, MAX_HISTORY);
+    assert.equal(state.current.undoEvictedHistory.id, expectedIds.at(-1));
+
+    const reloaded = sanitizeState(
+      JSON.parse(JSON.stringify(state)),
+      3_000 + 1
+    );
+    assert.equal(reloaded.current.undoEvictedHistory.id, expectedIds.at(-1));
+
+    state = undoCompletion(reloaded, 3_000 + 2);
+    assert.equal(state.history.length, MAX_HISTORY);
+    assert.deepEqual(
+      state.history.map((entry) => entry.id),
+      expectedIds
+    );
+    assert.equal(state.current.completedAt, null);
+    assert.equal(state.current.undoEvictedHistory, null);
+  });
+}
+
+test("expired undo settles at the retention bound and releases the displaced entry", () => {
+  const seededHistory = Array.from({ length: MAX_HISTORY }, (_, index) => ({
+    id: `settled-${index}`,
+    priorityId: `settled-priority-${index}`,
+    title: `Settled priority ${index}`,
+    outcome: "completed",
+    startedAt: index,
+    endedAt: index
+  }));
+  let state = setPriority(
+    { history: seededHistory },
+    { title: "Settling completion" },
+    2_000
+  );
+  state = completePriority(state, 3_000);
+  const displacedId = state.current.undoEvictedHistory.id;
+
+  state = sanitizeState(state, 3_000 + UNDO_WINDOW_MS + 1);
+  assert.equal(state.history.length, MAX_HISTORY);
+  assert.equal(state.current.undoEvictedHistory, null);
+  assert.equal(state.current.undoUntil, null);
+  assert.equal(state.history.some((entry) => entry.id === displacedId), false);
+  assert.equal(canUndoCompletion(state, 3_000 + UNDO_WINDOW_MS + 1), false);
 });
