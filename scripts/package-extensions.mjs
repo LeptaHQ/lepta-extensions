@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, readFile, rm } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { cp, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { basename, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXTENSION_IDS = ["touch-grass", "sini"];
+const STORE_ASSET_ROOT = resolve(
+  REPOSITORY_ROOT,
+  "store",
+  "chrome-web-store"
+);
 const requestedIds = process.argv.slice(2);
 const selectedIds = requestedIds.length ? requestedIds : EXTENSION_IDS;
 
@@ -54,8 +59,14 @@ for (const id of selectedIds) {
     "downloads",
     `${id}.zip`
   );
+  const submissionKit = resolve(
+    REPOSITORY_ROOT,
+    "dist",
+    `${id}-chrome-web-store`
+  );
   await rm(versionedArchive, { force: true });
   await rm(publicArchive, { force: true });
+  await rm(submissionKit, { recursive: true, force: true });
 
   run(
     "zip",
@@ -97,7 +108,36 @@ for (const id of selectedIds) {
   assert.equal(packedManifest.name, manifest.name);
 
   await cp(versionedArchive, publicArchive);
+  await mkdir(submissionKit, { recursive: true });
+  await cp(
+    versionedArchive,
+    resolve(submissionKit, basename(versionedArchive))
+  );
+  await cp(
+    resolve(extensionRoot, "assets", "icon-128.png"),
+    resolve(submissionKit, `${id}-icon-128.png`)
+  );
+
+  const listingAssets = (await readdir(STORE_ASSET_ROOT, {
+    withFileTypes: true
+  }))
+    .filter((entry) => entry.isFile() && entry.name.startsWith(`${id}-`))
+    .map((entry) => entry.name);
+  assert.ok(
+    listingAssets.includes(`${id}-listing.txt`),
+    `${id} Chrome Web Store listing copy is missing.`
+  );
+  assert.ok(
+    listingAssets.filter((entry) => entry.endsWith(".png")).length >= 2,
+    `${id} needs at least two Chrome Web Store screenshots.`
+  );
+  await Promise.all(
+    listingAssets.map((entry) =>
+      cp(resolve(STORE_ASSET_ROOT, entry), resolve(submissionKit, entry))
+    )
+  );
+
   console.log(
-    `${manifest.name} ${manifest.version}: ${versionedArchive} and ${publicArchive}`
+    `${manifest.name} ${manifest.version}: ${versionedArchive}, ${publicArchive}, and ${submissionKit}`
   );
 }

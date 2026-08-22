@@ -41,7 +41,7 @@ Create clean Chrome Web Store upload ZIPs and the storefront download copies:
 npm run package:extensions
 ```
 
-Versioned upload packages are written to `dist/`. Stable beta-download copies are written to `store/downloads/`. A Chrome Web Store upload ZIP has `manifest.json` at its root and excludes tests, generators, and repository documentation.
+Versioned upload packages and complete submission kits are written to `dist/`. Stable beta-download copies are written to `store/downloads/`. A Chrome Web Store upload ZIP has `manifest.json` at its root and excludes tests, generators, and repository documentation.
 
 After each listing is published, configure `TOUCH_GRASS_STORE_URL` and `SINI_STORE_URL` on the Cloudflare Worker. **Add to Browser** then sends users to the official listing; until then, the storefront offers the ZIP with accurate extract-and-load instructions.
 
@@ -51,7 +51,7 @@ Use `https://extensions.lepta.app/privacy.html` as the public privacy-policy URL
 
 1. Create an item in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 2. Upload `dist/sini-1.0.0.zip` or `dist/touch-grass-1.0.0.zip`.
-3. Upload the matching 1280×800 screenshots from `store/chrome-web-store/` and the extension’s 128×128 icon.
+3. Copy the prepared listing answers, 1280×800 screenshots, and 128×128 icon from the matching `dist/*-chrome-web-store/` kit.
 4. Complete the privacy form truthfully: Touch Grass data stays in extension storage; Sini uses display names, room/media metadata, playback state, chat, reactions, and presence only to provide temporary watch parties.
 5. Submit for review. After approval, set the matching Worker store URL variable and redeploy.
 

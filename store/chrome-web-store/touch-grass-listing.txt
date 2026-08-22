@@ -1,0 +1,72 @@
+TOUCH GRASS — CHROME WEB STORE SUBMISSION
+
+UPLOAD FILE
+dist/touch-grass-chrome-web-store/touch-grass-1.0.0.zip
+
+NAME
+Touch Grass — Intentional Site Blocker
+
+SUMMARY
+Block distracting websites with custom messages, timed boundaries, automatic expiry, and a calmer way back.
+
+CATEGORY
+Productivity
+
+LANGUAGE
+English
+
+DETAILED DESCRIPTION
+Make the boundary unmistakable.
+
+Touch Grass blocks the websites you choose and replaces them with a deliberate interruption instead of another feed. Add a domain, choose or write a message, set an optional number of days, and let the extension enforce the decision locally.
+
+Features:
+• Per-site blocking rules
+• Preset or custom messages
+• Fixed-day blocks with automatic expiry
+• Temporary global pauses
+• A focused blocked page with a guided breathing reset
+• Local-first storage with no account or analytics
+
+HOMEPAGE URL
+https://extensions.lepta.app/detail?id=touch-grass
+
+PRIVACY POLICY URL
+https://extensions.lepta.app/privacy
+
+SUPPORT URL
+https://github.com/LeptaHQ/lepta-extensions/issues
+
+SINGLE PURPOSE
+Touch Grass enforces user-created website blocking rules and shows the user’s chosen interruption message.
+
+PERMISSION JUSTIFICATIONS
+activeTab
+Reads the active tab only when the user asks to add the current website.
+
+alarms
+Ends timed blocks and temporary pauses at the correct time.
+
+declarativeNetRequest
+Redirects user-selected blocked domains to the packaged Touch Grass blocked page.
+
+storage
+Stores blocking rules, custom messages, schedules, and settings locally in Chrome extension storage.
+
+tabs
+Reads the current tab when requested and closes or navigates a blocked tab when the user chooses.
+
+Host permissions
+Broad URL access is required because users may choose any website to block. Touch Grass applies rules only to domains explicitly added by the user.
+
+REMOTE CODE
+No. All executable JavaScript is packaged inside the extension.
+
+DATA DISCLOSURE
+Touch Grass does not collect or transmit user data. Blocking rules, messages, schedules, and settings remain in Chrome extension storage on the user’s device. There are no accounts, analytics, advertising SDKs, or remote data services.
+
+REVIEWER TEST INSTRUCTIONS
+1. Install the extension and open its popup.
+2. Add example.com with any preset or custom message.
+3. Navigate to example.com and confirm the packaged blocked page appears.
+4. Open extension options, remove the rule, and confirm the site is accessible again.

@@ -1,0 +1,99 @@
+SINI — CHROME WEB STORE SUBMISSION
+
+UPLOAD FILE
+dist/sini-chrome-web-store/sini-1.0.0.zip
+
+NAME
+Sini — Watch Together
+
+SUMMARY
+Create synchronized watch parties with shareable rooms, playback controls, chat, reactions, and countdowns.
+
+CATEGORY
+Fun
+
+LANGUAGE
+English
+
+DETAILED DESCRIPTION
+Watch together, even when you are apart.
+
+Sini creates a synchronized room beside supported streaming players. Start a room, share its eight-character code or invitation link, and keep everyone together through play, pause, seeking, playback-speed changes, buffering, and ad breaks.
+
+Inside the Chrome side panel you can:
+• Invite friends with a room code or link
+• Choose host-only or everyone playback controls
+• See who is in the room
+• Chat and send on-screen reactions
+• Start everyone together with a synchronized countdown
+• Reconnect to the authoritative room timeline after a network interruption
+
+Supported services:
+• YouTube
+• Netflix
+• Disney+
+• Prime Video and common Amazon regional domains
+• Hulu
+• Max / HBO Max
+
+Sini never streams or proxies video. Every participant watches through their own streaming account. Rooms expire after six hours, empty rooms are removed after ten minutes, and no Sini account is required.
+
+HOMEPAGE URL
+https://extensions.lepta.app/detail?id=sini
+
+PRIVACY POLICY URL
+https://extensions.lepta.app/privacy
+
+SUPPORT URL
+https://github.com/LeptaHQ/lepta-extensions/issues
+
+SINGLE PURPOSE
+Sini synchronizes playback and provides temporary presence, chat, reactions, and host controls for people watching the same supported streaming title.
+
+PERMISSION JUSTIFICATIONS
+alarms
+Schedules a bounded reconnect attempt when Chrome suspends the service worker or a room connection drops.
+
+scripting
+Injects Sini’s packaged player connector on a supported watch page when the normal content script is not yet available. It never downloads or executes remote code.
+
+sidePanel
+Displays the watch-party room, participant list, controls, chat, and reactions beside the streaming page.
+
+storage
+Stores the user’s display name, anonymous client ID, active-room reference, host capability, and temporary session state in Chrome extension storage.
+
+tabs
+Finds the active supported watch tab, opens the shared title when requested, and binds the room to that tab.
+
+Host permissions
+Access is limited to the listed YouTube, Netflix, Disney+, Prime Video/Amazon, Hulu, Max/HBO Max watch domains so Sini can discover and control the HTML media player. Access to extensions.lepta.app connects invitation pages and the Sini room API. Sini does not inspect unrelated sites.
+
+REMOTE CODE
+No. All executable JavaScript is packaged inside the extension. The Cloudflare service exchanges JSON room events only.
+
+DATA DISCLOSURE
+Disclose these categories:
+• Personally identifiable information — a user may choose a real name as their display name.
+• Personal communications — room chat messages.
+• Web history — the current supported watch-page URL is shared as room media metadata; no browsing history is retained.
+• User activity — playback position, play/pause state, speed, buffering/ad status, presence, and reactions.
+• Website content — the supported title, platform, and watch URL needed to identify the shared media.
+
+Data-use certifications:
+• Used only to provide the user-facing watch-party feature.
+• Not sold or transferred for advertising, profiling, credit, or unrelated purposes.
+• No analytics or advertising SDKs.
+• Streaming credentials, passwords, payment information, and video content are never collected.
+• Rooms expire after six hours; empty rooms are removed after ten minutes; chat is capped at 80 messages.
+
+REVIEWER TEST INSTRUCTIONS
+1. Install the extension and open a public YouTube watch page.
+2. Click Sini’s toolbar action to open the side panel.
+3. Enter a display name and select “Start a party.”
+4. Copy the room code or invitation link.
+5. In a second Chrome profile with Sini installed, open the invitation link or enter the code.
+6. Open the same YouTube video in both profiles.
+7. Verify play, pause, seek, chat, reactions, and countdown synchronization.
+
+No paid account or test credentials are required when reviewing with YouTube.

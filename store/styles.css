@@ -521,8 +521,7 @@ a:focus-visible {
 }
 
 .card-actions,
-.detail-actions,
-.dialog-actions {
+.detail-actions {
   display: flex;
   gap: 9px;
 }
@@ -705,6 +704,8 @@ footer > .footer-links a:hover {
 
 .install-dialog {
   width: min(620px, calc(100% - 30px));
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
   border: 1px solid var(--line-strong);
   border-radius: 25px;
   padding: 26px;
@@ -729,8 +730,12 @@ footer > .footer-links a:hover {
 
 .dialog-header h2 {
   margin: 7px 0 0;
-  font-size: 28px;
+  font-size: 31px;
   letter-spacing: -0.045em;
+}
+
+.install-dialog .eyebrow {
+  font-size: 11px;
 }
 
 .dialog-close {
@@ -752,13 +757,13 @@ footer > .footer-links a:hover {
 .dialog-intro {
   margin: 18px 0 22px;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .install-steps {
   display: grid;
-  gap: 7px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -766,78 +771,72 @@ footer > .footer-links a:hover {
 
 .install-steps li {
   display: flex;
-  align-items: center;
-  gap: 13px;
+  align-items: flex-start;
+  gap: 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 12px;
+  padding: 15px;
   background: rgba(255, 255, 255, 0.025);
 }
 
 .install-steps li > span {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 10px;
   color: #071007;
   background: var(--green);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 850;
 }
 
-.install-steps strong {
-  font-size: 12px;
+.install-step-copy {
+  min-width: 0;
+  flex: 1;
 }
 
-.install-steps p {
-  margin: 3px 0 0;
+.install-step-copy > strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.install-step-copy p {
+  margin: 5px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.install-step-copy p strong {
+  color: var(--ink);
+  font-size: inherit;
 }
 
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.path-box {
-  display: grid;
-  gap: 7px;
-  margin-top: 14px;
-  border: 1px solid rgb(var(--accent-rgb) / 0.18);
-  border-radius: 14px;
-  padding: 12px;
-  background: var(--green-soft);
-}
-
-.path-box span {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.path-box code {
-  overflow: hidden;
-  font-size: 11px;
-  text-overflow: ellipsis;
+.install-step-button {
+  min-width: 176px;
+  flex: 0 0 auto;
+  padding: 11px 14px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
-.dialog-actions {
-  margin-top: 14px;
-}
-
-.dialog-actions .button {
-  flex: 1;
+.install-step-button span {
+  margin-left: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .copy-status {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.5;
   text-align: center;
 }
 
@@ -1526,10 +1525,18 @@ code {
     margin-top: 28px;
   }
 
-  .card-actions,
-  .dialog-actions {
+  .card-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .install-step-with-action {
+    flex-wrap: wrap;
+  }
+
+  .install-step-with-action .install-step-button {
+    width: calc(100% - 48px);
+    margin-left: 48px;
   }
 
   .principle-grid,

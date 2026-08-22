@@ -68,7 +68,7 @@ export async function initializeInstaller() {
     }
 
     const downloadUrl =
-      installConfig?.downloadUrl ?? `/store/downloads/${selectedExtension}.zip`;
+      installConfig?.downloadUrl ?? `./downloads/${selectedExtension}.zip`;
     const downloadName =
       new URL(downloadUrl, location.href).pathname.split("/").pop() ??
       `${selectedExtension}.zip`;
@@ -77,7 +77,7 @@ export async function initializeInstaller() {
     downloadButton.download = downloadName;
     setCopyStatus(
       copyStatus,
-      "Extract the ZIP before choosing Load unpacked in Chrome."
+      "Keep the extracted folder after installation; Chrome loads the extension from it."
     );
     dialog.showModal();
   });

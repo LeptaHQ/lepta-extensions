@@ -137,50 +137,67 @@
       </div>
 
       <p class="dialog-intro">
-        Until the Chrome Web Store listing is live, download the release ZIP,
-        extract it, and load the extracted folder in Chrome.
+        Before the Chrome Web Store listing is approved, install the release in
+        four steps. Chrome cannot load the ZIP until you extract it.
       </p>
 
       <ol class="install-steps">
-        <li>
+        <li class="install-step-with-action">
           <span>1</span>
-          <div>
-            <strong>Download and extract the ZIP</strong>
-            <p>The extracted folder contains <code>manifest.json</code>.</p>
+          <div class="install-step-copy">
+            <strong>Download the release ZIP</strong>
+            <p>Save the verified package to your Downloads folder.</p>
           </div>
+          <a
+            class="button primary install-step-button"
+            id="downloadExtensionButton"
+            href="#"
+            download
+          >
+            Download <span id="extensionPath">extension.zip</span>
+          </a>
         </li>
         <li>
           <span>2</span>
-          <div>
-            <strong>Open the extensions manager</strong>
-            <p>Go to <code>chrome://extensions</code> and enable Developer mode.</p>
+          <div class="install-step-copy">
+            <strong>Extract the downloaded ZIP</strong>
+            <p>
+              Open Downloads and double-click the ZIP. Keep the new extracted
+              folder in a permanent location.
+            </p>
           </div>
         </li>
-        <li>
+        <li class="install-step-with-action">
           <span>3</span>
-          <div>
+          <div class="install-step-copy">
+            <strong>Open Chrome’s extension manager</strong>
+            <p>
+              Paste <code>chrome://extensions</code> into a new tab, then turn on
+              <strong>Developer mode</strong> in the upper-right corner.
+            </p>
+          </div>
+          <button
+            class="button secondary install-step-button"
+            id="copyExtensionsUrlButton"
+            type="button"
+          >
+            Copy chrome://extensions
+          </button>
+        </li>
+        <li>
+          <span>4</span>
+          <div class="install-step-copy">
             <strong>Choose Load unpacked</strong>
-            <p>Select the extracted folder—not the ZIP file itself.</p>
+            <p>
+              Select the extracted folder containing <code>manifest.json</code>.
+              Do not select the ZIP file.
+            </p>
           </div>
         </li>
       </ol>
 
-      <div class="path-box">
-        <span>Download package</span>
-        <code id="extensionPath">extension.zip</code>
-      </div>
-
-      <div class="dialog-actions">
-        <button class="button secondary" id="copyExtensionsUrlButton" type="button">
-          Copy chrome://extensions
-        </button>
-        <a class="button primary" id="downloadExtensionButton" href="#" download>
-          Download ZIP
-        </a>
-      </div>
-
       <p class="copy-status" id="copyStatus" role="status" aria-live="polite">
-        Extract the ZIP before choosing Load unpacked in Chrome.
+        Keep the extracted folder after installation; Chrome loads the extension from it.
       </p>
     </dialog>
 
