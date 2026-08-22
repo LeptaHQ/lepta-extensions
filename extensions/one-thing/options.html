@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-accent="orange" data-motion="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <title>One Thing — Settings &amp; History</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="settings-atmosphere" aria-hidden="true"></div>
+
+    <div class="settings-layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="newtab.html">
+          <img src="assets/logo.svg" alt="" width="42" height="42" />
+          <span>
+            <strong>ONE THING</strong>
+            <small>Settings &amp; history</small>
+          </span>
+        </a>
+
+        <nav class="section-nav" aria-label="Settings sections">
+          <button class="nav-item active" type="button" data-section="appearance">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M12 4a8 8 0 0 0 0 16Z" fill="currentColor"/>
+            </svg>
+            Appearance
+          </button>
+          <button class="nav-item" type="button" data-section="focus">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M12 8v4l2.7 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            Focus &amp; rollover
+          </button>
+          <button class="nav-item" type="button" data-section="links">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M9.5 14.5 14.5 9M8 17H6.7a4 4 0 0 1 0-8h3M16 7h1.3a4 4 0 1 1 0 8h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            Quick links
+          </button>
+          <button class="nav-item" type="button" data-section="history">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 7h14M7 7V5h10v2M7 7l.7 12h8.6L17 7M10 11v4M14 11v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            History
+            <span class="nav-count" id="historyNavCount">0</span>
+          </button>
+          <button class="nav-item" type="button" data-section="data">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Data &amp; privacy
+          </button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          <div>
+            <strong>Local by design</strong>
+            <p>No sync, network, analytics, or account.</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="settings-main">
+        <header class="settings-topbar">
+          <div>
+            <p class="eyebrow" id="sectionEyebrow">Make it yours</p>
+            <h1 id="sectionTitle">Appearance</h1>
+          </div>
+          <div class="topbar-actions">
+            <span class="save-status" id="saveStatus" role="status" aria-live="polite">
+              <span></span>
+              Saved locally
+            </span>
+            <a class="button button-secondary" href="newtab.html">
+              Back to One Thing
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </header>
+
+        <section class="settings-panel active" id="appearancePanel" data-panel="appearance">
+          <div class="panel-intro">
+            <h2>Calm, in your preferred light.</h2>
+            <p>One visual system, with enough control to feel at home.</p>
+          </div>
+
+          <article class="setting-card">
+            <div class="setting-heading">
+              <div>
+                <h3>Theme</h3>
+                <p>Follow your system or choose a fixed appearance.</p>
+              </div>
+            </div>
+            <div class="theme-grid" role="radiogroup" aria-label="Theme">
+              <button class="theme-choice" type="button" role="radio" data-theme-value="system">
+                <span class="theme-preview system-preview">
+                  <i></i><i></i>
+                </span>
+                <strong>System</strong>
+              </button>
+              <button class="theme-choice" type="button" role="radio" data-theme-value="dark">
+                <span class="theme-preview dark-preview"><i></i></span>
+                <strong>Dark</strong>
+              </button>
+              <button class="theme-choice" type="button" role="radio" data-theme-value="light">
+                <span class="theme-preview light-preview"><i></i></span>
+                <strong>Light</strong>
+              </button>
+            </div>
+          </article>
+
+          <article class="setting-card">
+            <div class="setting-heading">
+              <div>
+                <h3>Accent</h3>
+                <p>The signal color for your target, timer, and controls.</p>
+              </div>
+            </div>
+            <div class="accent-grid" role="radiogroup" aria-label="Accent color">
+              <button class="accent-choice orange" type="button" role="radio" data-accent-value="orange">
+                <span></span> Electric orange
+              </button>
+              <button class="accent-choice cobalt" type="button" role="radio" data-accent-value="cobalt">
+                <span></span> Cobalt
+              </button>
+              <button class="accent-choice lime" type="button" role="radio" data-accent-value="lime">
+                <span></span> Signal lime
+              </button>
+              <button class="accent-choice violet" type="button" role="radio" data-accent-value="violet">
+                <span></span> Violet
+              </button>
+            </div>
+          </article>
+
+          <article class="setting-card rows-card">
+            <div class="setting-row">
+              <div>
+                <h3>Show the date</h3>
+                <p>Display the local date in the upper-right corner.</p>
+              </div>
+              <button class="toggle" id="showDateToggle" type="button" role="switch" aria-label="Show date"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <h3>Show the clock</h3>
+                <p>Display a restrained local clock beside the date.</p>
+              </div>
+              <button class="toggle" id="showClockToggle" type="button" role="switch" aria-label="Show clock"></button>
+            </div>
+            <div class="setting-row select-row">
+              <div>
+                <h3>Motion</h3>
+                <p>Respect your system setting, reduce it, or keep subtle transitions.</p>
+              </div>
+              <select class="select compact-select" id="motionSelect" aria-label="Motion preference">
+                <option value="system">Follow system</option>
+                <option value="reduce">Reduce motion</option>
+                <option value="full">Allow subtle motion</option>
+              </select>
+            </div>
+          </article>
+        </section>
+
+        <section class="settings-panel" id="focusPanel" data-panel="focus" hidden>
+          <div class="panel-intro">
+            <h2>Protect the work, not the streak.</h2>
+            <p>Use a simple timer and decide how daily priorities cross midnight.</p>
+          </div>
+
+          <article class="setting-card rows-card">
+            <div class="setting-row">
+              <div>
+                <h3>Show focus timer</h3>
+                <p>Keep the timer below the current priority.</p>
+              </div>
+              <button class="toggle" id="showTimerToggle" type="button" role="switch" aria-label="Show focus timer"></button>
+            </div>
+            <div class="duration-grid">
+              <label class="duration-field">
+                <span>Focus</span>
+                <span class="number-control">
+                  <input class="input" id="focusMinutesInput" type="number" min="1" max="180" step="1" />
+                  <small>minutes</small>
+                </span>
+              </label>
+              <label class="duration-field">
+                <span>Break</span>
+                <span class="number-control">
+                  <input class="input" id="breakMinutesInput" type="number" min="1" max="180" step="1" />
+                  <small>minutes</small>
+                </span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <h3>Timer sound</h3>
+                <p>Play a short local chime when an open One Thing tab finishes.</p>
+              </div>
+              <button class="toggle" id="soundToggle" type="button" role="switch" aria-label="Play timer sound"></button>
+            </div>
+          </article>
+
+          <article class="setting-card">
+            <div class="setting-heading">
+              <div>
+                <h3>Daily rollover</h3>
+                <p>What should happen when an unfinished “today” priority meets a new local day?</p>
+              </div>
+            </div>
+            <div class="rollover-grid" role="radiogroup" aria-label="Daily rollover policy">
+              <button class="rollover-choice" type="button" role="radio" data-rollover-value="ask">
+                <span class="choice-indicator"></span>
+                <span>
+                  <strong>Ask me</strong>
+                  <small>Pause and ask before carrying it forward.</small>
+                </span>
+              </button>
+              <button class="rollover-choice" type="button" role="radio" data-rollover-value="carry">
+                <span class="choice-indicator"></span>
+                <span>
+                  <strong>Carry automatically</strong>
+                  <small>Keep it as today's priority without prompting.</small>
+                </span>
+              </button>
+              <button class="rollover-choice" type="button" role="radio" data-rollover-value="archive">
+                <span class="choice-indicator"></span>
+                <span>
+                  <strong>Let it go automatically</strong>
+                  <small>Move it to history as unfinished and start blank.</small>
+                </span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <section class="settings-panel" id="linksPanel" data-panel="links" hidden>
+          <div class="panel-intro panel-intro-row">
+            <div>
+              <h2>A few useful doors.</h2>
+              <p>Text-only links, kept below your priority and limited to eight.</p>
+            </div>
+            <span class="capacity" id="linkCapacity">0 / 8</span>
+          </div>
+
+          <article class="setting-card">
+            <form class="link-form" id="linkForm">
+              <div class="field">
+                <label for="linkLabelInput">Label <span class="muted">(optional)</span></label>
+                <input class="input" id="linkLabelInput" name="label" maxlength="32" placeholder="Docs" />
+              </div>
+              <div class="field link-url-field">
+                <label for="linkUrlInput">URL</label>
+                <input class="input" id="linkUrlInput" name="url" type="url" maxlength="2048" required placeholder="https://example.com" />
+              </div>
+              <button class="button button-primary add-link-button" id="saveLinkButton" type="submit">Add link</button>
+              <button class="button button-quiet" id="cancelLinkEditButton" type="button" hidden>Cancel</button>
+            </form>
+          </article>
+
+          <div class="link-list" id="linkList"></div>
+          <div class="empty-card" id="linkEmpty">
+            <span class="empty-mark" aria-hidden="true">↗</span>
+            <h3>No quick links yet</h3>
+            <p>Add only the destinations that support your one thing.</p>
+          </div>
+        </section>
+
+        <section class="settings-panel" id="historyPanel" data-panel="history" hidden>
+          <div class="panel-intro panel-intro-row">
+            <div>
+              <h2>A record, not a scoreboard.</h2>
+              <p>Completed, replaced, and unfinished priorities stay local and bounded.</p>
+            </div>
+            <button class="button button-danger" id="clearHistoryButton" type="button">Clear history</button>
+          </div>
+
+          <div class="history-stats">
+            <div><strong id="historyTotal">0</strong><span>Total entries</span></div>
+            <div><strong id="completedTotal">0</strong><span>Completed</span></div>
+            <div><strong id="replacedTotal">0</strong><span>Changed direction</span></div>
+          </div>
+
+          <label class="search-field" for="historySearch">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+              <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m15 15 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input id="historySearch" type="search" placeholder="Search history" autocomplete="off" />
+          </label>
+
+          <div class="history-list" id="historyList"></div>
+          <div class="empty-card history-empty" id="historyEmpty">
+            <span class="empty-mark target-empty" aria-hidden="true"></span>
+            <h3 id="historyEmptyTitle">History is quiet</h3>
+            <p id="historyEmptyCopy">Completed and replaced priorities will appear here.</p>
+          </div>
+        </section>
+
+        <section class="settings-panel" id="dataPanel" data-panel="data" hidden>
+          <div class="panel-intro">
+            <h2>Your data stays yours.</h2>
+            <p>Back up or restore One Thing without an account or remote service.</p>
+          </div>
+
+          <article class="setting-card data-card">
+            <div class="data-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="25" height="25">
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Export a JSON backup</h3>
+              <p>Includes your current priority, settings, quick links, timer state, and bounded history.</p>
+            </div>
+            <button class="button button-secondary" id="exportButton" type="button">Export JSON</button>
+          </article>
+
+          <article class="setting-card data-card">
+            <div class="data-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="25" height="25">
+                <path d="M12 17V6m0 0-4 4m4-4 4 4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Import a JSON backup</h3>
+              <p>The file is validated and sanitized before it replaces local One Thing data.</p>
+            </div>
+            <button class="button button-secondary" id="importButton" type="button">Choose file</button>
+            <input id="importFileInput" type="file" accept="application/json,.json" hidden />
+          </article>
+
+          <article class="privacy-card">
+            <p class="eyebrow">Privacy boundary</p>
+            <h3>No data leaves this browser.</h3>
+            <p>
+              One Thing requests only local storage and alarms. It has no host permissions,
+              analytics, remote assets, notification permission, sync, or network code.
+            </p>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="clearHistoryDialog" aria-labelledby="clearHistoryTitle">
+      <div class="dialog-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Permanent action</p>
+            <h2 id="clearHistoryTitle">Clear local history?</h2>
+            <p>This removes completed, replaced, and unfinished entries. Your current priority and settings stay intact.</p>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancelClearHistoryButton" type="button">Cancel</button>
+          <button class="button button-danger" id="confirmClearHistoryButton" type="button">Clear history</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="importDialog" aria-labelledby="importTitle">
+      <div class="dialog-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Replace local data</p>
+            <h2 id="importTitle">Import this backup?</h2>
+            <p id="importSummary"></p>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancelImportButton" type="button">Cancel</button>
+          <button class="button button-primary" id="confirmImportButton" type="button">Import backup</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
