@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-accent="orange" data-motion="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <title>One Thing</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="newtab.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true">
+      <span class="glow glow-one"></span>
+      <span class="glow glow-two"></span>
+      <span class="grain"></span>
+    </div>
+
+    <header class="topbar">
+      <div class="brand" aria-label="One Thing">
+        <img src="assets/logo.svg" alt="" width="34" height="34" />
+        <span>ONE THING</span>
+      </div>
+
+      <div class="topbar-end">
+        <div class="date-time" id="dateTime">
+          <time id="dateLabel"></time>
+          <time id="clockLabel"></time>
+        </div>
+        <a class="icon-button settings-link" href="options.html" aria-label="Open settings">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
+            <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M19 13.2c.05-.4.05-.8 0-1.2l1.7-1.3-1.8-3.1-2 .8c-.3-.25-.7-.45-1-.6L15.6 5h-3.5l-.4 2.1c-.4.15-.7.35-1 .6l-2-.8-1.8 3.1 1.7 1.3a7 7 0 0 0 0 1.2L7 14l1.8 3.1 2-.8c.3.25.7.45 1 .6l.4 2.1h3.5l.4-2.1c.4-.15.7-.35 1-.6l2 .8 1.8-3.1-1.9-.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="newtab-main" id="newtabMain">
+      <section class="state-view blank-view" id="blankView" hidden>
+        <div class="hero-mark" aria-hidden="true">
+          <span class="mark-ring"></span>
+          <span class="mark-dot"></span>
+          <span class="mark-line"></span>
+        </div>
+        <p class="eyebrow">One clear priority</p>
+        <h1>Make room for<br /><em>one thing.</em></h1>
+        <p class="state-copy">
+          Not a list. Just the meaningful work that deserves your attention now.
+        </p>
+        <button class="button button-primary choose-button" id="chooseThingButton" type="button">
+          Choose my one thing
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section class="state-view active-view" id="activeView" hidden>
+        <div class="priority-meta">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Current priority</span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span id="deadlineLabel"></span>
+        </div>
+
+        <h1 id="priorityTitle"></h1>
+        <p class="priority-why" id="priorityWhy"></p>
+
+        <div class="priority-actions">
+          <button class="complete-button" id="completeButton" type="button">
+            <span class="complete-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="m5 12.5 4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Mark complete</span>
+          </button>
+          <div class="quiet-actions">
+            <button class="button button-quiet" id="editButton" type="button">Edit</button>
+            <button class="button button-quiet" id="replaceButton" type="button">Replace</button>
+          </div>
+        </div>
+
+        <section class="timer-card" id="timerCard" aria-labelledby="timerHeading">
+          <div class="timer-copy">
+            <div>
+              <p class="eyebrow" id="timerHeading">Focus timer</p>
+              <p class="timer-status" id="timerStatus">Ready when you are</p>
+            </div>
+            <output class="timer-display" id="timerDisplay" aria-live="off">25:00</output>
+          </div>
+
+          <div class="timer-controls">
+            <div class="timer-modes" aria-label="Timer type">
+              <button class="mode-chip selected" id="focusModeButton" type="button">Focus</button>
+              <button class="mode-chip" id="breakModeButton" type="button">Break</button>
+            </div>
+            <div class="timer-actions">
+              <button class="button button-secondary timer-main-button" id="timerMainButton" type="button">
+                Start focus
+              </button>
+              <button class="button button-quiet" id="timerResetButton" type="button" hidden>
+                Reset
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="state-view completed-view" id="completedView" hidden>
+        <div class="completion-mark" aria-hidden="true">
+          <span></span>
+          <svg viewBox="0 0 64 64" width="64" height="64">
+            <path d="m17 33 10 10 21-23" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="eyebrow">Complete</p>
+        <h1 id="completedTitle"></h1>
+        <p class="state-copy completion-copy">That was enough. Let the moment land.</p>
+        <button class="button button-primary" id="nextThingButton" type="button">
+          Choose the next thing
+          <span aria-hidden="true">→</span>
+        </button>
+        <button class="undo-button" id="undoButton" type="button" hidden>
+          Undo completion <span id="undoCountdown"></span>
+        </button>
+      </section>
+
+      <section class="load-error" id="loadError" role="alert" hidden>
+        <p class="eyebrow">Something went wrong</p>
+        <h1>One Thing could not load.</h1>
+        <p id="loadErrorMessage">Refresh this tab to try again.</p>
+      </section>
+    </main>
+
+    <nav class="quick-links" id="quickLinks" aria-label="Quick links" hidden></nav>
+
+    <dialog id="priorityDialog" aria-labelledby="priorityDialogTitle">
+      <form class="dialog-shell priority-form" id="priorityForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow" id="priorityDialogEyebrow">Choose deliberately</p>
+            <h2 id="priorityDialogTitle">What is the one thing?</h2>
+            <p id="priorityDialogCopy">Give your attention a clear destination.</p>
+          </div>
+          <button class="icon-button" id="closePriorityDialog" type="button" aria-label="Close">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+              <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="replacement-note" id="replacementNote" hidden>
+          Your current priority will move to history as replaced.
+        </div>
+
+        <div class="field">
+          <label for="thingTitle">Your one thing</label>
+          <textarea
+            class="textarea title-input"
+            id="thingTitle"
+            name="title"
+            maxlength="160"
+            rows="2"
+            required
+            autofocus
+            placeholder="Finish the launch brief"
+          ></textarea>
+          <p class="help"><span id="titleCount">0</span>/160</p>
+        </div>
+
+        <div class="field">
+          <label for="thingWhy">Why it matters <span class="optional">(optional)</span></label>
+          <textarea
+            class="textarea"
+            id="thingWhy"
+            name="why"
+            maxlength="280"
+            rows="3"
+            placeholder="So the team can make the next decision."
+          ></textarea>
+        </div>
+
+        <fieldset class="deadline-field">
+          <legend>Time horizon</legend>
+          <label class="choice-card">
+            <input type="radio" name="deadline" value="today" checked />
+            <span>
+              <strong>Today</strong>
+              <small>Ask again if it is unfinished tomorrow.</small>
+            </span>
+          </label>
+          <label class="choice-card">
+            <input type="radio" name="deadline" value="none" />
+            <span>
+              <strong>No deadline</strong>
+              <small>Keep it until it is complete or replaced.</small>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancelPriorityButton" type="button">Cancel</button>
+          <button class="button button-primary" id="savePriorityButton" type="submit">
+            Set my one thing
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="rolloverDialog" aria-labelledby="rolloverTitle">
+      <div class="dialog-shell rollover-shell">
+        <div class="rollover-mark" aria-hidden="true">→</div>
+        <p class="eyebrow">A new day</p>
+        <h2 id="rolloverTitle">Carry this forward?</h2>
+        <p class="rollover-priority" id="rolloverPriority"></p>
+        <p class="rollover-copy">
+          Yesterday's priority stays put until you decide what it means today.
+        </p>
+        <div class="dialog-actions rollover-actions">
+          <button class="button button-quiet" id="archiveRolloverButton" type="button">
+            Let it go
+          </button>
+          <button class="button button-primary" id="carryRolloverButton" type="button">
+            Carry forward
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="newtab.js"></script>
+  </body>
+</html>
