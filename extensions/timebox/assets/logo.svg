@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Timebox clock and block mark</title>
+  <defs>
+    <linearGradient id="face" x1="9" y1="7" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20d9ff"/>
+      <stop offset="1" stop-color="#fd3ca6"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="#091227"/>
+  <path d="M17 42.5V24.4c0-4 3.2-7.2 7.2-7.2h15.6c4 0 7.2 3.2 7.2 7.2v18.1c0 2.4-2 4.4-4.4 4.4H21.4A4.4 4.4 0 0 1 17 42.5Z" fill="none" stroke="url(#face)" stroke-width="4"/>
+  <circle cx="32" cy="31.8" r="9.3" fill="#0d1a36" stroke="#eef8ff" stroke-width="2.5"/>
+  <path d="M32 26.1v6.1l4.2 2.4" fill="none" stroke="#20d9ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.4 17.2v-4M41.6 17.2v-4" stroke="#fd3ca6" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

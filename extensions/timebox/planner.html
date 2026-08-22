@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050b19" />
+    <title>Timebox — Daily planner</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="planner.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand" aria-label="Timebox">
+        <img src="assets/logo.svg" alt="" />
+        <span class="brand-copy">
+          <span>Timebox</span>
+          <small>Bound the day</small>
+        </span>
+      </div>
+
+      <nav class="date-navigation" aria-label="Day navigation">
+        <button class="icon-button" id="previousDayButton" type="button" aria-label="Previous day">
+          ←
+        </button>
+        <button class="button secondary" id="todayButton" type="button">Today</button>
+        <button class="icon-button" id="nextDayButton" type="button" aria-label="Next day">→</button>
+      </nav>
+
+      <button class="button secondary" id="settingsButton" type="button">
+        Settings
+      </button>
+    </header>
+
+    <main class="page-shell">
+      <section class="day-heading" aria-labelledby="dayTitle">
+        <div>
+          <p class="eyebrow" id="dayEyebrow">Your local day</p>
+          <h1 id="dayTitle">Today</h1>
+          <p id="daySubtitle">Shape the available hours before they shape you.</p>
+        </div>
+        <div class="day-stats" aria-label="Day totals">
+          <div>
+            <strong id="plannedTotal">0m</strong>
+            <span>planned</span>
+          </div>
+          <div>
+            <strong id="completedTotal">0m</strong>
+            <span>completed</span>
+          </div>
+          <div>
+            <strong id="openTotal">0m</strong>
+            <span>open</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="week-panel panel" aria-labelledby="weekHeading">
+        <div class="week-heading">
+          <div>
+            <p class="eyebrow">This week</p>
+            <h2 id="weekHeading">A compact pulse, not another calendar.</h2>
+          </div>
+          <p id="weekTotal">0m planned</p>
+        </div>
+        <div class="week-strip" id="weekOverview"></div>
+      </section>
+
+      <p class="global-error hidden" id="globalError" role="alert"></p>
+
+      <div class="planner-layout">
+        <aside class="planner-sidebar">
+          <button class="button primary new-block-button" id="newBlockButton" type="button">
+            <span aria-hidden="true">＋</span>
+            New time block
+          </button>
+
+          <section class="sidebar-panel panel" aria-labelledby="filterHeading">
+            <div class="sidebar-heading">
+              <div>
+                <p class="eyebrow">Focus view</p>
+                <h2 id="filterHeading">Find a block</h2>
+              </div>
+              <button class="button ghost hidden" id="clearFiltersButton" type="button">
+                Clear
+              </button>
+            </div>
+            <div class="field">
+              <label for="searchInput">Label or tag</label>
+              <input id="searchInput" type="search" autocomplete="off" placeholder="Search this day" />
+            </div>
+            <div class="field">
+              <label for="statusFilter">Status</label>
+              <select id="statusFilter">
+                <option value="all">All blocks</option>
+                <option value="planned">Planned</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="skipped">Skipped</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="sidebar-panel panel" aria-labelledby="dayToolsHeading">
+            <div class="sidebar-heading">
+              <div>
+                <p class="eyebrow">Day tools</p>
+                <h2 id="dayToolsHeading">Reuse the shape</h2>
+              </div>
+            </div>
+            <div class="stacked-actions">
+              <button class="button secondary" id="copyYesterdayButton" type="button">
+                Copy yesterday
+              </button>
+              <button class="button secondary" id="saveTemplateButton" type="button">
+                Save day as template
+              </button>
+              <button class="button danger" id="clearDayButton" type="button">
+                Clear this day
+              </button>
+            </div>
+          </section>
+
+          <section class="sidebar-panel panel" aria-labelledby="templatesHeading">
+            <div class="sidebar-heading">
+              <div>
+                <p class="eyebrow">Templates</p>
+                <h2 id="templatesHeading">Reusable days</h2>
+              </div>
+              <span class="count-badge" id="templateCount">0</span>
+            </div>
+            <div class="template-list" id="templateList"></div>
+            <p class="sidebar-empty" id="templateEmpty">
+              Save a planned day to build your first template.
+            </p>
+          </section>
+
+          <section class="sidebar-panel panel" aria-labelledby="dataHeading">
+            <div class="sidebar-heading">
+              <div>
+                <p class="eyebrow">Local data</p>
+                <h2 id="dataHeading">Keep a copy</h2>
+              </div>
+            </div>
+            <div class="split-actions">
+              <button class="button secondary" id="exportButton" type="button">Export JSON</button>
+              <button class="button secondary" id="importButton" type="button">Import JSON</button>
+            </div>
+            <input class="hidden" id="importInput" type="file" accept="application/json,.json" />
+            <p class="field-note">Everything stays in this browser unless you export it.</p>
+          </section>
+        </aside>
+
+        <section class="timeline-panel panel" aria-labelledby="timelineHeading">
+          <div class="timeline-heading">
+            <div>
+              <p class="eyebrow">Timeline</p>
+              <h2 id="timelineHeading">The day at a glance</h2>
+            </div>
+            <div class="timeline-legend">
+              <span><i class="legend-dot planned"></i> Planned</span>
+              <span><i class="legend-dot complete"></i> Complete</span>
+            </div>
+          </div>
+          <div class="overlap-notice hidden" id="overlapNotice" role="status"></div>
+          <div class="timeline-empty hidden" id="timelineEmpty">
+            <div class="empty-mark" aria-hidden="true"><span></span></div>
+            <h3 id="emptyTitle">This day is still open.</h3>
+            <p id="emptyCopy">Add a block and give one intention a boundary.</p>
+            <button class="button accent" id="emptyAddButton" type="button">Add the first block</button>
+          </div>
+          <div class="timeline-scroll" id="timelineScroll">
+            <div class="timeline-canvas" id="timelineCanvas">
+              <div class="timeline-ruler" id="timelineRuler" aria-hidden="true"></div>
+              <div class="timeline-lane" id="timelineLane" aria-label="Time blocks"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="page-footer">
+      <span>Local-first. No accounts, tracking, or network requests.</span>
+      <span>Timebox v1.0</span>
+    </footer>
+
+    <dialog id="blockDialog" aria-labelledby="blockDialogTitle">
+      <form class="dialog-shell" id="blockForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow" id="blockDialogEyebrow">New boundary</p>
+            <h2 id="blockDialogTitle">Add a time block</h2>
+            <p>Use exact controls now; resize buttons remain available on the timeline.</p>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog="blockDialog" aria-label="Close">
+            ×
+          </button>
+        </div>
+        <input id="blockIdInput" type="hidden" />
+        <div class="dialog-grid">
+          <div class="field wide">
+            <label for="labelInput">What will you do?</label>
+            <input id="labelInput" type="text" maxlength="120" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="blockDateInput">Local date</label>
+            <input id="blockDateInput" type="date" required />
+          </div>
+          <div class="field">
+            <label for="startInput">Starts at</label>
+            <input id="startInput" type="time" required />
+          </div>
+          <div class="field">
+            <label for="durationInput">Duration in minutes</label>
+            <input id="durationInput" type="number" min="1" max="1440" inputmode="numeric" required />
+          </div>
+          <div class="field">
+            <label for="tagInput">Tag (optional)</label>
+            <input id="tagInput" type="text" maxlength="32" autocomplete="off" placeholder="Deep work" />
+          </div>
+          <div class="field wide">
+            <label for="colorInput">Color</label>
+            <select id="colorInput">
+              <option value="cyan">Electric cyan</option>
+              <option value="magenta">Magenta pulse</option>
+              <option value="violet">Signal violet</option>
+              <option value="amber">Warm amber</option>
+              <option value="mint">Fresh mint</option>
+              <option value="slate">Quiet slate</option>
+            </select>
+          </div>
+        </div>
+        <p class="form-error hidden" id="blockFormError" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close-dialog="blockDialog">Cancel</button>
+          <button class="button primary" id="saveBlockButton" type="submit">Add block</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settingsDialog" aria-labelledby="settingsDialogTitle">
+      <form class="dialog-shell" id="settingsForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Preferences</p>
+            <h2 id="settingsDialogTitle">Shape your Timebox</h2>
+            <p>Schedules are always interpreted in the browser's current local time zone.</p>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog="settingsDialog" aria-label="Close">
+            ×
+          </button>
+        </div>
+        <div class="dialog-grid">
+          <div class="field">
+            <label for="dayStartInput">Workday starts</label>
+            <input id="dayStartInput" type="time" required />
+          </div>
+          <div class="field">
+            <label for="dayEndInput">Workday ends</label>
+            <input id="dayEndInput" type="time" required />
+          </div>
+          <div class="field">
+            <label for="gridInput">Timeline grid</label>
+            <select id="gridInput">
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="defaultDurationInput">Default duration</label>
+            <input id="defaultDurationInput" type="number" min="1" max="1440" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="overlapPolicyInput">Overlapping blocks</label>
+            <select id="overlapPolicyInput">
+              <option value="reject">Reject overlaps</option>
+              <option value="allow">Allow and mark overlaps</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="weekStartsInput">Week begins</label>
+            <select id="weekStartsInput">
+              <option value="monday">Monday</option>
+              <option value="sunday">Sunday</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="themeInput">Theme</label>
+            <select id="themeInput">
+              <option value="system">Follow system</option>
+              <option value="dark">Deep navy</option>
+              <option value="light">Daylight</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="retentionInput">Keep past days</label>
+            <input id="retentionInput" type="number" min="7" max="365" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="reminderLeadInput">Reminder lead (minutes)</label>
+            <input id="reminderLeadInput" type="number" min="0" max="120" inputmode="numeric" />
+          </div>
+          <div class="field checkbox-field">
+            <label class="checkbox-row" for="remindersInput">
+              <input id="remindersInput" type="checkbox" />
+              <span>Schedule reminder events before blocks</span>
+            </label>
+            <label class="checkbox-row" for="notificationsInput">
+              <input id="notificationsInput" type="checkbox" />
+              <span>Show Chrome notifications for reminders, starts, and ends</span>
+            </label>
+          </div>
+          <div class="field checkbox-field wide">
+            <label class="checkbox-row" for="rolloverInput">
+              <input id="rolloverInput" type="checkbox" />
+              <span>Roll yesterday's incomplete blocks into today when space allows</span>
+            </label>
+            <label class="checkbox-row" for="reducedMotionInput">
+              <input id="reducedMotionInput" type="checkbox" />
+              <span>Reduce interface motion</span>
+            </label>
+          </div>
+        </div>
+        <p class="form-error hidden" id="settingsFormError" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close-dialog="settingsDialog">
+            Cancel
+          </button>
+          <button class="button primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="templateDialog" aria-labelledby="templateDialogTitle">
+      <form class="dialog-shell" id="templateForm">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Reusable day</p>
+            <h2 id="templateDialogTitle">Name this template</h2>
+            <p>Instances stay independent from the template and from each other.</p>
+          </div>
+          <button class="icon-button" type="button" data-close-dialog="templateDialog" aria-label="Close">
+            ×
+          </button>
+        </div>
+        <div class="field">
+          <label for="templateNameInput">Template name</label>
+          <input id="templateNameInput" type="text" maxlength="64" autocomplete="off" required />
+        </div>
+        <p class="form-error hidden" id="templateFormError" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close-dialog="templateDialog">
+            Cancel
+          </button>
+          <button class="button primary" type="submit">Save template</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+      <form class="dialog-shell" method="dialog">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Please confirm</p>
+            <h2 id="confirmTitle">Continue?</h2>
+            <p id="confirmMessage"></p>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="button secondary" value="cancel">Cancel</button>
+          <button class="button danger" id="confirmButton" value="confirm">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="planner.js"></script>
+  </body>
+</html>
