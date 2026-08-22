@@ -1,5 +1,5 @@
 export const STATE_KEY = "pageNotesState";
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 export const MAX_ENTRIES = 300;
 export const MAX_NOTE_LENGTH = 8_000;
 export const MAX_HIGHLIGHT_LENGTH = 2_000;
@@ -10,6 +10,11 @@ export const MAX_TAG_LENGTH = 32;
 export const MAX_CATEGORY_LENGTH = 40;
 export const MAX_CONTEXT_LENGTH = 64;
 export const MAX_STATE_BYTES = 4 * 1024 * 1024;
+export const DOCUMENT_RESOLUTION_TTL_MS = 30 * 60 * 1000;
+export const TAB_NAVIGATION_FRAME_ID = 2_147_483_647;
+const MAX_DOCUMENT_RESOLUTION_REPORTS = 500;
+const MAX_DOCUMENT_RESOLUTION_BYTES = 700_000;
+const TEXT_ENCODER = new TextEncoder();
 
 export const COLORS = Object.freeze([
   { id: "amber", label: "Amber" },
@@ -149,26 +154,12 @@ export function sanitizeAnchor(value) {
   };
 }
 
-function sanitizeResolution(value, now) {
-  const validStatuses = new Set(["pending", "resolved", "unresolved"]);
-  const status = validStatuses.has(value?.status) ? value.status : "pending";
-
+function createPendingResolution() {
   return {
-    status,
-    reason:
-      status === "unresolved"
-        ? cleanString(value?.reason || "not-found", 80)
-        : "",
-    checkedAt:
-      Number.isFinite(value?.checkedAt) && value.checkedAt > 0
-        ? Math.floor(value.checkedAt)
-        : null,
-    resolvedAt:
-      status === "resolved" && Number.isFinite(value?.resolvedAt)
-        ? Math.floor(value.resolvedAt)
-        : status === "resolved"
-          ? now
-          : null
+    status: "pending",
+    reason: "",
+    checkedAt: null,
+    resolvedAt: null
   };
 }
 
@@ -219,10 +210,7 @@ export function sanitizeEntry(value, index = 0, now = Date.now()) {
     color: COLOR_IDS.has(value?.color) ? value.color : "amber",
     pinned: value?.pinned === true,
     anchor,
-    resolution:
-      kind === "highlight"
-        ? sanitizeResolution(value?.resolution, now)
-        : null,
+    resolution: kind === "highlight" ? createPendingResolution() : null,
     createdAt,
     updatedAt
   };
@@ -417,6 +405,305 @@ export function getEntriesForPage(entries, identity) {
         entry.kind === "note" &&
         entry.siteKey === identity.siteKey)
   );
+}
+
+export function getPageApplicationPlan(
+  entries,
+  previousIdentity,
+  rawUrl,
+  rawTitle = ""
+) {
+  const identity = getPageIdentity(rawUrl, rawTitle);
+  const previousPageKey =
+    typeof previousIdentity === "string"
+      ? previousIdentity
+      : previousIdentity?.pageKey;
+  const pageEntries = getEntriesForPage(entries, identity);
+
+  return {
+    identity,
+    identityChanged:
+      Boolean(previousPageKey) && previousPageKey !== identity.pageKey,
+    pageEntries,
+    highlights: pageEntries.filter(
+      (entry) =>
+        entry.kind === "highlight" && entry.pageKey === identity.pageKey
+    )
+  };
+}
+
+function sanitizeResolutionObservation(value) {
+  if (
+    typeof value?.id !== "string" ||
+    !value.id.trim() ||
+    !["resolved", "unresolved"].includes(value.status)
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id.trim().slice(0, 128),
+    status: value.status,
+    reason:
+      value.status === "unresolved"
+        ? cleanString(value.reason || "not-found", 80)
+        : ""
+  };
+}
+
+export function sanitizeDocumentResolutionReport(value, now = Date.now()) {
+  if (
+    !Number.isInteger(value?.tabId) ||
+    value.tabId < 0 ||
+    !Number.isInteger(value?.frameId) ||
+    value.frameId < 0
+  ) {
+    return null;
+  }
+
+  const documentToken = cleanString(value.documentToken, 128);
+  let pageKey;
+  try {
+    pageKey = getPageIdentity(value.pageKey).pageKey;
+  } catch {
+    return null;
+  }
+  if (!documentToken) {
+    return null;
+  }
+
+  const resolutions = [];
+  const seenIds = new Set();
+  const rawResolutions = Array.isArray(value.resolutions)
+    ? value.resolutions.slice(0, MAX_ENTRIES)
+    : [];
+  for (const rawResolution of rawResolutions) {
+    const resolution = sanitizeResolutionObservation(rawResolution);
+    if (!resolution || seenIds.has(resolution.id)) {
+      continue;
+    }
+    seenIds.add(resolution.id);
+    resolutions.push(resolution);
+  }
+
+  return {
+    tabId: value.tabId,
+    frameId: value.frameId,
+    documentToken,
+    pageKey,
+    checkedAt: cleanTimestamp(value.checkedAt, now),
+    resolutions
+  };
+}
+
+function shouldKeepResolutionReport(current, candidate) {
+  if (current.checkedAt !== candidate.checkedAt) {
+    return current.checkedAt > candidate.checkedAt;
+  }
+  if (!current.resolutions.length && candidate.resolutions.length) {
+    return true;
+  }
+  return (
+    current.resolutions.length > 0 &&
+    candidate.resolutions.length > 0 &&
+    current.documentToken !== candidate.documentToken
+  );
+}
+
+export function replaceDocumentResolutionReport(
+  reports,
+  rawReport,
+  now = Date.now()
+) {
+  const report = sanitizeDocumentResolutionReport(rawReport, now);
+  if (!report) {
+    throw new Error("The document resolution report is invalid.");
+  }
+
+  const currentReports = sanitizeDocumentResolutionReports(reports, now);
+  const currentFrameReport = currentReports.find(
+    (candidate) =>
+      candidate.tabId === report.tabId && candidate.frameId === report.frameId
+  );
+  if (
+    currentFrameReport &&
+    shouldKeepResolutionReport(currentFrameReport, report)
+  ) {
+    return currentReports;
+  }
+  const tabNavigationCutoff = currentReports.find(
+    (candidate) =>
+      candidate.tabId === report.tabId &&
+      candidate.frameId === TAB_NAVIGATION_FRAME_ID
+  );
+  if (
+    report.frameId !== TAB_NAVIGATION_FRAME_ID &&
+    tabNavigationCutoff &&
+    report.checkedAt <= tabNavigationCutoff.checkedAt
+  ) {
+    return currentReports;
+  }
+  return sanitizeDocumentResolutionReports([
+    ...currentReports
+      .filter(
+        (candidate) =>
+          candidate.tabId !== report.tabId ||
+          candidate.frameId !== report.frameId
+      )
+      .slice(-(MAX_DOCUMENT_RESOLUTION_REPORTS - 1)),
+    report
+  ], now);
+}
+
+export function createNavigationResolutionTombstones(
+  reports,
+  { tabId, pageKey, allFrames = false, checkedAt = Date.now() },
+  now = Date.now()
+) {
+  const identity = getPageIdentity(pageKey);
+  let nextReports = sanitizeDocumentResolutionReports(reports, now).map(
+    (report) =>
+      report.tabId === tabId && (allFrames || report.frameId === 0)
+        ? {
+            ...report,
+            documentToken: `navigation-${tabId}-${report.frameId}-${checkedAt}`,
+            checkedAt,
+            resolutions: []
+          }
+        : report
+  );
+
+  nextReports = replaceDocumentResolutionReport(
+    nextReports,
+    {
+      tabId,
+      frameId: 0,
+      documentToken: `navigation-${tabId}-0-${checkedAt}`,
+      pageKey: identity.pageKey,
+      checkedAt,
+      resolutions: []
+    },
+    now
+  );
+  if (allFrames) {
+    nextReports = replaceDocumentResolutionReport(
+      nextReports,
+      {
+        tabId,
+        frameId: TAB_NAVIGATION_FRAME_ID,
+        documentToken: `tab-navigation-${tabId}-${checkedAt}`,
+        pageKey: "https://page-notes.invalid/navigation",
+        checkedAt,
+        resolutions: []
+      },
+      now
+    );
+  }
+  return nextReports;
+}
+
+export function sanitizeDocumentResolutionReports(values, now = Date.now()) {
+  const cutoff = now - DOCUMENT_RESOLUTION_TTL_MS;
+  const reports = [];
+  const candidates = Array.isArray(values)
+    ? values.slice(-MAX_DOCUMENT_RESOLUTION_REPORTS * 2)
+    : [];
+
+  for (const candidate of candidates) {
+    const report = sanitizeDocumentResolutionReport(candidate, now);
+    if (!report || report.checkedAt < cutoff) {
+      continue;
+    }
+    const priorIndex = reports.findIndex(
+      (prior) =>
+        prior.tabId === report.tabId && prior.frameId === report.frameId
+    );
+    if (priorIndex >= 0) {
+      if (shouldKeepResolutionReport(reports[priorIndex], report)) {
+        continue;
+      }
+      reports.splice(priorIndex, 1);
+    }
+    reports.push(report);
+  }
+
+  const prioritizedReports = [
+    ...reports.filter(
+      (report) => report.frameId !== TAB_NAVIGATION_FRAME_ID
+    ),
+    ...reports.filter(
+      (report) => report.frameId === TAB_NAVIGATION_FRAME_ID
+    )
+  ];
+  const boundedReports = [];
+  let byteLength = 2;
+  for (let index = prioritizedReports.length - 1; index >= 0; index -= 1) {
+    if (boundedReports.length >= MAX_DOCUMENT_RESOLUTION_REPORTS) {
+      break;
+    }
+    const reportLength = TEXT_ENCODER.encode(
+      JSON.stringify(prioritizedReports[index])
+    ).byteLength;
+    const separatorLength = boundedReports.length ? 1 : 0;
+    if (
+      byteLength + separatorLength + reportLength >
+      MAX_DOCUMENT_RESOLUTION_BYTES
+    ) {
+      break;
+    }
+    byteLength += separatorLength + reportLength;
+    boundedReports.unshift(prioritizedReports[index]);
+  }
+
+  return boundedReports;
+}
+
+export function summarizeDocumentResolutions(reports, now = Date.now()) {
+  const observationsByEntry = new Map();
+
+  for (const report of sanitizeDocumentResolutionReports(reports, now)) {
+    for (const resolution of report.resolutions) {
+      const observations = observationsByEntry.get(resolution.id) ?? [];
+      observations.push({
+        ...resolution,
+        checkedAt: report.checkedAt,
+        pageKey: report.pageKey
+      });
+      observationsByEntry.set(resolution.id, observations);
+    }
+  }
+
+  const summary = {};
+  for (const [entryId, observations] of observationsByEntry) {
+    const statuses = new Set(
+      observations.map((observation) => observation.status)
+    );
+    const reasons = new Set(
+      observations
+        .filter((observation) => observation.status === "unresolved")
+        .map((observation) => observation.reason)
+    );
+    const consistent =
+      statuses.size === 1 &&
+      (statuses.has("resolved") || reasons.size === 1);
+    const first = observations[0];
+
+    summary[entryId] = {
+      status: consistent ? first.status : "unresolved",
+      reason:
+        consistent && first.status === "unresolved"
+          ? first.reason
+          : consistent
+            ? ""
+            : "varies-by-document",
+      checkedAt: Math.max(
+        ...observations.map((observation) => observation.checkedAt)
+      ),
+      documentCount: observations.length
+    };
+  }
+
+  return summary;
 }
 
 function createSearchText(entry) {

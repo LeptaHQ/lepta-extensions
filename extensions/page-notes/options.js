@@ -33,8 +33,10 @@ const RESOLUTION_COPY = {
     "The match crosses editable, code, or other excluded page content.",
   "page-too-large": "The match falls beyond the extension's page-processing limit.",
   "too-many-matches": "The same text appears too many times to anchor safely.",
-  "highlight-api-unavailable":
-    "This browser does not support non-destructive page highlights."
+  "too-many-rectangles":
+    "The selection spans too many visual lines to render safely.",
+  "varies-by-document":
+    "Open copies of this URL have different content, so Page Notes will not choose one global result."
 };
 
 const elements = {
@@ -87,6 +89,7 @@ const elements = {
 };
 
 let state;
+let resolutionSnapshot = {};
 let selectedId = null;
 let detailDirty = false;
 let toastTimer;
@@ -156,13 +159,28 @@ function formatRelativeDate(timestamp) {
 }
 
 function getFilteredEntries() {
-  return filterAndSortEntries(state.entries, {
+  return filterAndSortEntries(state.entries.map(createDisplayEntry), {
     query: elements.searchInput.value,
     scope: elements.scopeFilter.value,
     pinnedOnly: elements.pinnedFilter.checked,
     unresolvedOnly: elements.unresolvedFilter.checked,
     sort: elements.sortSelect.value
   });
+}
+
+function getEffectiveResolution(entry) {
+  return entry.kind === "highlight"
+    ? resolutionSnapshot[entry.id] ?? entry.resolution
+    : null;
+}
+
+function createDisplayEntry(entry) {
+  return entry.kind === "highlight"
+    ? {
+        ...entry,
+        resolution: getEffectiveResolution(entry)
+      }
+    : entry;
 }
 
 function createIndexEntry(entry) {
@@ -233,7 +251,7 @@ function createIndexEntry(entry) {
 function renderStats() {
   const notes = state.entries.filter((entry) => entry.kind === "note").length;
   const highlights = state.entries.length - notes;
-  const unresolved = state.entries.filter(
+  const unresolved = state.entries.map(createDisplayEntry).filter(
     (entry) =>
       entry.kind === "highlight" &&
       entry.resolution?.status === "unresolved"
@@ -298,19 +316,24 @@ function renderResolution(entry) {
     return;
   }
 
-  const resolved = entry.resolution?.status === "resolved";
+  const resolution = getEffectiveResolution(entry);
+  const resolved = resolution?.status === "resolved";
+  const pending = resolution?.status === "pending";
   elements.resolutionCard.classList.remove("hidden");
   elements.resolutionCard.classList.toggle("resolved", resolved);
-  elements.resolutionTitle.textContent = resolved
-    ? "Highlight anchored"
-    : "Highlight needs review";
-  elements.resolutionCopy.textContent = resolved
-    ? "The exact saved text and its surrounding context match this page."
-    : RESOLUTION_COPY[entry.resolution?.reason] ||
-      "Page Notes could not find one unambiguous place for this text.";
-  elements.resolutionCard.querySelector(".resolution-icon").textContent = resolved
-    ? "✓"
-    : "!";
+  elements.resolutionTitle.textContent = pending
+    ? "Waiting for an open page"
+    : resolved
+      ? "Highlight anchored"
+      : "Highlight needs review";
+  elements.resolutionCopy.textContent = pending
+    ? "Open the source page to check this highlight in that document."
+    : resolved
+      ? "The exact saved text and its surrounding context match an open copy of this page."
+      : RESOLUTION_COPY[resolution?.reason] ||
+        "Page Notes could not find one unambiguous place for this text.";
+  elements.resolutionCard.querySelector(".resolution-icon").textContent =
+    resolved ? "✓" : pending ? "·" : "!";
 }
 
 function renderDetail() {
@@ -324,7 +347,7 @@ function renderDetail() {
 
   const unresolved =
     entry.kind === "highlight" &&
-    entry.resolution?.status === "unresolved";
+    getEffectiveResolution(entry)?.status === "unresolved";
   elements.detailForm.style.setProperty(
     "--entry-color",
     COLOR_VALUES[entry.color]
@@ -378,8 +401,16 @@ async function refreshStorageUsage() {
   )}`;
 }
 
+async function refreshResolutionSnapshot() {
+  const response = await requestCommand("get-resolution-snapshot");
+  resolutionSnapshot = response.resolutions ?? {};
+}
+
 async function refreshAll({ preserveDirty = false } = {}) {
-  state = await loadState();
+  [state] = await Promise.all([
+    loadState(),
+    refreshResolutionSnapshot()
+  ]);
   renderStats();
   renderIndex({ preserveDirty });
   await refreshStorageUsage();
@@ -632,6 +663,14 @@ extensionApi.storage.onChanged.addListener((changes, areaName) => {
 async function initialize() {
   populateMetadataControls();
   await refreshAll();
+  setInterval(() => {
+    void refreshResolutionSnapshot()
+      .then(() => {
+        renderStats();
+        renderIndex({ preserveDirty: true });
+      })
+      .catch((error) => showError(error.message));
+  }, 2_000);
 }
 
 initialize().catch((error) => {

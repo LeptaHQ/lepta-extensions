@@ -49,6 +49,7 @@ const elements = {
 };
 
 let state;
+let resolutionSnapshot = {};
 let currentTab;
 let identity;
 let draftId = null;
@@ -141,7 +142,7 @@ function getEntryMeta(entry) {
   const scope = entry.scope === "site" ? "whole site" : "exact page";
   const unresolved =
     entry.kind === "highlight" &&
-    entry.resolution?.status === "unresolved"
+    (resolutionSnapshot[entry.id] ?? entry.resolution)?.status === "unresolved"
       ? " · needs review"
       : "";
   return `${kind} · ${scope} · ${formatRelativeTime(entry.updatedAt)}${unresolved}`;
@@ -450,17 +451,11 @@ elements.highlightButton.addEventListener("click", async () => {
   elements.highlightButton.disabled = true;
   showError();
   try {
-    const response = await extensionApi.tabs.sendMessage(
-      currentTab.id,
-      {
-        type: "page-notes:capture-selection",
-        expectedText: ""
-      },
-      { frameId: 0 }
-    );
-    if (!response?.ok) {
-      throw new Error(response?.error || "The selection could not be highlighted.");
-    }
+    await requestCommand("capture-selection-in-tab", {
+      tabId: currentTab.id,
+      frameId: 0,
+      expectedText: ""
+    });
     state = await loadState();
     renderEntries();
     showToast("Highlight saved.");
@@ -505,10 +500,14 @@ extensionApi.storage.onChanged.addListener((changes, areaName) => {
 
 async function initialize() {
   populateControls();
-  [state, [currentTab]] = await Promise.all([
+  const [loadedState, tabs, resolutionResponse] = await Promise.all([
     loadState(),
-    extensionApi.tabs.query({ active: true, currentWindow: true })
+    extensionApi.tabs.query({ active: true, currentWindow: true }),
+    requestCommand("get-resolution-snapshot")
   ]);
+  state = loadedState;
+  [currentTab] = tabs;
+  resolutionSnapshot = resolutionResponse.resolutions ?? {};
 
   const supported = isSupportedPageUrl(currentTab?.url);
   elements.supportedContent.classList.toggle("hidden", !supported);
