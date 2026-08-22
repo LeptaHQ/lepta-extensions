@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080808" />
+    <title>Touch Grass — Your quiet list</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <main class="page-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/logo.svg" alt="" />
+          <span>touch grass</span>
+        </div>
+        <div class="protection-state" id="protectionState">
+          <span class="status-dot"></span>
+          <span id="protectionLabel">Protection active</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Less autopilot. More intention.</p>
+          <h1>Make room for what matters.</h1>
+          <p>
+            Add the places that pull you off course. Touch Grass will meet you there with
+            exactly the message you need.
+          </p>
+        </div>
+
+        <div class="stats-card">
+          <div>
+            <strong id="activeCount">0</strong>
+            <span>active boundaries</span>
+          </div>
+          <div>
+            <strong id="totalCount">0</strong>
+            <span>sites on your list</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="control-grid">
+        <div class="panel add-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow" id="formEyebrow">New boundary</p>
+              <h2 id="formTitle">Block a website</h2>
+            </div>
+            <button class="ghost-button hidden" id="cancelEditButton" type="button">
+              Cancel edit
+            </button>
+          </div>
+
+          <form id="siteForm">
+            <div class="field">
+              <label for="siteInput">Website</label>
+              <input
+                id="siteInput"
+                name="site"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                placeholder="youtube.com"
+                required
+              />
+              <p>Paste a URL or type a domain. Subdomains are included.</p>
+            </div>
+
+            <div class="field duration-field">
+              <label for="durationDaysInput">Block duration</label>
+              <div class="duration-input">
+                <input
+                  id="durationDaysInput"
+                  name="duration"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="3650"
+                  value="7"
+                  required
+                />
+                <span>days</span>
+              </div>
+              <label class="forever-option" for="blockForeverInput">
+                <input id="blockForeverInput" type="checkbox" />
+                <span>Keep blocked until I turn it off</span>
+              </label>
+              <p>Touch Grass automatically allows the site when time runs out.</p>
+            </div>
+
+            <div class="field message-field">
+              <label for="messageSelect">Message</label>
+              <select id="messageSelect" name="message"></select>
+            </div>
+
+            <div class="field hidden" id="customMessageField">
+              <label for="customMessageInput">Your words</label>
+              <textarea
+                id="customMessageInput"
+                maxlength="180"
+                rows="4"
+                placeholder="Say exactly what you need to hear…"
+              ></textarea>
+              <p><span id="characterCount">0</span>/180</p>
+            </div>
+
+            <div class="message-preview">
+              <span>Preview</span>
+              <blockquote id="messagePreview"></blockquote>
+            </div>
+
+            <button class="primary-button submit-button" id="submitButton" type="submit">
+              Add to my quiet list
+            </button>
+          </form>
+        </div>
+
+        <aside class="panel pause-panel">
+          <div>
+            <p class="eyebrow">Need open access?</p>
+            <h2>Pause without deleting.</h2>
+            <p class="pause-copy">
+              Your list stays intact and Touch Grass switches itself back on automatically.
+            </p>
+          </div>
+
+          <div class="pause-status" id="pauseStatus">
+            <span class="pause-orb"></span>
+            <div>
+              <strong id="pauseStatusTitle">Touch Grass is active</strong>
+              <span id="pauseStatusCopy">Your enabled sites are blocked.</span>
+            </div>
+          </div>
+
+          <div class="pause-actions" id="pauseActions">
+            <button class="secondary-button" type="button" data-pause-minutes="15">
+              15 minutes
+            </button>
+            <button class="secondary-button" type="button" data-pause-minutes="60">
+              One hour
+            </button>
+            <button class="secondary-button" id="pauseUntilTomorrow" type="button">
+              Until tomorrow
+            </button>
+          </div>
+
+          <button class="primary-button hidden" id="resumeButton" type="button">
+            Resume protection now
+          </button>
+        </aside>
+      </section>
+
+      <section class="list-section">
+        <div class="list-heading">
+          <div>
+            <p class="eyebrow">Your quiet list</p>
+            <h2>Every boundary, in one place.</h2>
+          </div>
+          <label class="search-box" for="searchInput">
+            <span aria-hidden="true">⌕</span>
+            <span class="sr-only">Search websites</span>
+            <input
+              id="searchInput"
+              type="search"
+              autocomplete="off"
+              placeholder="Search websites"
+            />
+          </label>
+        </div>
+
+        <div class="site-list" id="siteList"></div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <div class="empty-orbit" aria-hidden="true">
+            <span></span>
+          </div>
+          <h3 id="emptyTitle">Your quiet list is wide open.</h3>
+          <p id="emptyCopy">Add a website above and Touch Grass will take it from there.</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>Touch Grass works locally. Your list never leaves this browser.</span>
+        <span>Version 1.0</span>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

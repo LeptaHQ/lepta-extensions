@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="View extension details and install from Lepta Extensions."
+    />
+    <meta name="theme-color" content="#090a0c" />
+    <title>Extension details — Lepta Extensions</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-left" aria-hidden="true"></div>
+    <div class="ambient ambient-right" aria-hidden="true"></div>
+
+    <header class="site-header page-width">
+      <a class="store-brand" href="./" aria-label="Lepta Extensions home">
+        <span class="store-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>lepta</span>
+        <strong>extensions</strong>
+      </a>
+
+      <nav aria-label="Main navigation">
+        <a href="./">All extensions</a>
+        <span class="domain-pill">extensions.lepta.app</span>
+      </nav>
+    </header>
+
+    <main class="detail-main page-width" id="detailMain">
+      <a class="back-link" href="./"><span aria-hidden="true">←</span> All extensions</a>
+
+      <section class="detail-hero">
+        <div class="detail-copy">
+          <div class="detail-title-row">
+            <img id="detailIcon" src="" alt="" />
+            <div>
+              <div class="listing-status">
+                <span class="live-dot"></span>
+                <span id="detailStatus">Available</span>
+              </div>
+              <h1 id="detailName">Extension</h1>
+            </div>
+          </div>
+
+          <p class="detail-tagline" id="detailTagline"></p>
+          <p class="detail-description" id="detailDescription"></p>
+          <div class="badge-list" id="detailBadges"></div>
+
+          <div class="detail-actions">
+            <button
+              class="button primary large"
+              id="detailInstallButton"
+              type="button"
+            >
+              Add to Browser
+              <span aria-hidden="true">↗</span>
+            </button>
+            <span class="version-label" id="detailVersion"></span>
+          </div>
+        </div>
+
+        <div class="detail-preview">
+          <div class="browser-frame">
+            <div class="browser-bar" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <i>Touch Grass settings</i>
+            </div>
+            <img id="detailPreview" src="" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Why it belongs</p>
+            <h2>Focused on one job</h2>
+          </div>
+        </div>
+        <div class="feature-grid" id="featureGrid"></div>
+      </section>
+
+      <section class="showcase-section">
+        <div class="showcase-copy">
+          <p class="eyebrow">A deliberate interruption</p>
+          <h2>Your boundary should feel unmistakable.</h2>
+          <p>
+            Instead of a broken page or a guilt trip, Touch Grass gives you the
+            message you chose and a clean way back to your day.
+          </p>
+        </div>
+        <div class="showcase-image">
+          <img id="blockedPreview" src="" alt="" />
+        </div>
+      </section>
+
+      <section class="trust-section">
+        <div class="trust-copy">
+          <p class="eyebrow">Transparent by default</p>
+          <h2>Know what you are adding.</h2>
+          <p>
+            Touch Grass has no account, analytics SDK, or remote data service.
+            Its permissions exist only to enforce the rules you create.
+          </p>
+        </div>
+        <div class="permission-list" id="permissionList"></div>
+      </section>
+    </main>
+
+    <footer class="page-width">
+      <div class="store-brand compact">
+        <span class="store-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>lepta</span>
+        <strong>extensions</strong>
+      </div>
+      <p>Useful additions for a better browser.</p>
+      <span>extensions.lepta.app</span>
+    </footer>
+
+    <dialog class="install-dialog" id="installDialog">
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">Local installation</p>
+          <h2>Add to your browser</h2>
+        </div>
+        <button
+          class="dialog-close"
+          type="button"
+          data-close-dialog
+          aria-label="Close installation instructions"
+        >
+          ×
+        </button>
+      </div>
+
+      <p class="dialog-intro">
+        Chrome only installs published extensions from its official store. During
+        development, load Touch Grass directly from this project folder.
+      </p>
+
+      <ol class="install-steps">
+        <li>
+          <span>1</span>
+          <div>
+            <strong>Open the extensions manager</strong>
+            <p>Paste <code>chrome://extensions</code> into a new tab.</p>
+          </div>
+        </li>
+        <li>
+          <span>2</span>
+          <div>
+            <strong>Enable Developer mode</strong>
+            <p>Use the switch in the upper-right corner.</p>
+          </div>
+        </li>
+        <li>
+          <span>3</span>
+          <div>
+            <strong>Choose Load unpacked</strong>
+            <p>Select the extension folder shown below.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="path-box">
+        <span>Extension folder</span>
+        <code id="extensionPath">The folder containing manifest.json</code>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="button secondary" id="copyExtensionsUrlButton" type="button">
+          Copy chrome://extensions
+        </button>
+        <button class="button primary" id="copyPathButton" type="button">
+          Copy extension folder
+        </button>
+      </div>
+
+      <p class="copy-status" id="copyStatus" role="status" aria-live="polite">
+        Local development install
+      </p>
+    </dialog>
+
+    <script type="module" src="./detail.js"></script>
+  </body>
+</html>

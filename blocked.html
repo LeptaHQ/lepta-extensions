@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080808" />
+    <title>Nope — Touch Grass</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="blocked.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="glow glow-one" aria-hidden="true"></div>
+    <div class="glow glow-two" aria-hidden="true"></div>
+
+    <main class="blocked-shell">
+      <header>
+        <div class="brand">
+          <img src="assets/logo.svg" alt="" />
+          <span>touch grass</span>
+        </div>
+        <span class="intercepted-label">Detour intercepted</span>
+      </header>
+
+      <section class="blocked-content">
+        <div class="message-column">
+          <div class="domain-chip">
+            <span class="chip-dot"></span>
+            <span id="blockedDomain">this website</span>
+            <span class="chip-separator" aria-hidden="true">·</span>
+            <span id="blockedTime">active</span>
+          </div>
+
+          <p class="giant-nope" aria-hidden="true">NOPE</p>
+          <h1>Nope.</h1>
+          <blockquote id="blockedMessage">
+            This page can wait. You chose your attention on purpose.
+          </blockquote>
+
+          <div class="actions">
+            <button class="primary-button" id="closeButton" type="button">
+              Close this tab
+            </button>
+            <button class="secondary-button" id="backButton" type="button">
+              Go back
+            </button>
+          </div>
+
+          <button class="settings-link" id="settingsButton" type="button">
+            Change this rule in Touch Grass
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+
+        <aside class="reset-card">
+          <p class="eyebrow">A tiny reset</p>
+          <button class="breathing-orb" id="breathingOrb" type="button">
+            <span class="orb-ring"></span>
+            <span class="orb-core"></span>
+            <span class="orb-label" id="breathingLabel">Breathe</span>
+          </button>
+          <p id="resetPrompt">One slow breath is enough to interrupt autopilot.</p>
+          <span class="reset-hint">Click the circle for a guided breath</span>
+        </aside>
+      </section>
+
+      <footer>
+        <span>You made this boundary.</span>
+        <span>Touch Grass is just holding it for you.</span>
+      </footer>
+    </main>
+
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>

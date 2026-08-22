@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Discover focused, privacy-conscious browser extensions from Lepta."
+    />
+    <meta name="theme-color" content="#090a0c" />
+    <title>Lepta Extensions — Better browser tools</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-left" aria-hidden="true"></div>
+    <div class="ambient ambient-right" aria-hidden="true"></div>
+
+    <header class="site-header page-width">
+      <a class="store-brand" href="./" aria-label="Lepta Extensions home">
+        <span class="store-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>lepta</span>
+        <strong>extensions</strong>
+      </a>
+
+      <nav aria-label="Main navigation">
+        <a href="#extensions">Browse</a>
+        <span class="domain-pill">extensions.lepta.app</span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="store-hero page-width">
+        <div class="hero-copy">
+          <p class="eyebrow">Browser tools by Lepta</p>
+          <h1>Small tools.<br /><em>Better defaults.</em></h1>
+          <p class="hero-description">
+            A considered collection of browser extensions designed to make the
+            internet feel more useful, intentional, and yours.
+          </p>
+          <div class="hero-meta">
+            <span><b id="extensionCount">1</b> extension available</span>
+            <span>Privacy-conscious</span>
+            <span>Built in the open</span>
+          </div>
+        </div>
+
+        <div class="hero-orbit" aria-hidden="true">
+          <span class="orbit orbit-one"></span>
+          <span class="orbit orbit-two"></span>
+          <span class="orbit-center">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="orbit-label">Your browser,<br />more intentional.</span>
+        </div>
+      </section>
+
+      <section class="catalog-section page-width" id="extensions">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The collection</p>
+            <h2>Available extensions</h2>
+          </div>
+          <span class="collection-count" id="collectionCount">01</span>
+        </div>
+
+        <div class="extension-grid" id="extensionGrid"></div>
+      </section>
+
+      <section class="principles page-width">
+        <p class="eyebrow">The Lepta standard</p>
+        <div class="principle-grid">
+          <article>
+            <span>01</span>
+            <h3>Purposeful</h3>
+            <p>Each extension solves one real problem without becoming another platform.</p>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>Respectful</h3>
+            <p>Clear permissions, local-first data, and no attention traps hiding inside.</p>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>Delightful</h3>
+            <p>Useful software can still feel thoughtful, distinctive, and good to use.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-width">
+      <div class="store-brand compact">
+        <span class="store-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>lepta</span>
+        <strong>extensions</strong>
+      </div>
+      <p>Useful additions for a better browser.</p>
+      <span>extensions.lepta.app</span>
+    </footer>
+
+    <dialog class="install-dialog" id="installDialog">
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">Local installation</p>
+          <h2>Add to your browser</h2>
+        </div>
+        <button
+          class="dialog-close"
+          type="button"
+          data-close-dialog
+          aria-label="Close installation instructions"
+        >
+          ×
+        </button>
+      </div>
+
+      <p class="dialog-intro">
+        Chrome only installs published extensions from its official store. During
+        development, load Touch Grass directly from this project folder.
+      </p>
+
+      <ol class="install-steps">
+        <li>
+          <span>1</span>
+          <div>
+            <strong>Open the extensions manager</strong>
+            <p>Paste <code>chrome://extensions</code> into a new tab.</p>
+          </div>
+        </li>
+        <li>
+          <span>2</span>
+          <div>
+            <strong>Enable Developer mode</strong>
+            <p>Use the switch in the upper-right corner.</p>
+          </div>
+        </li>
+        <li>
+          <span>3</span>
+          <div>
+            <strong>Choose Load unpacked</strong>
+            <p>Select the extension folder shown below.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="path-box">
+        <span>Extension folder</span>
+        <code id="extensionPath">The folder containing manifest.json</code>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="button secondary" id="copyExtensionsUrlButton" type="button">
+          Copy chrome://extensions
+        </button>
+        <button class="button primary" id="copyPathButton" type="button">
+          Copy extension folder
+        </button>
+      </div>
+
+      <p class="copy-status" id="copyStatus" role="status" aria-live="polite">
+        Local development install
+      </p>
+    </dialog>
+
+    <script type="module" src="./index.js"></script>
+  </body>
+</html>
