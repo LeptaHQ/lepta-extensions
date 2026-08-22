@@ -31,3 +31,13 @@ npm run icons
 ```
 
 The storefront is dependency-free and ready to deploy from `store/` to Cloudflare Pages with the custom domain `extensions.lepta.app`.
+
+## Deploy to Cloudflare
+
+When importing the repository as a Worker, leave the build command empty and use:
+
+```sh
+npx wrangler deploy
+```
+
+`wrangler.jsonc` publishes `store/` as static assets. Keep Cloudflare Access disabled for the public extension catalog.
