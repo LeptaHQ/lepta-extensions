@@ -2,30 +2,25 @@ import {
   STATE_KEY,
   TimeboxValidationError,
   addDays,
-  applyMaintenance,
   blocksOverlap,
-  copyBlocksToDateWithReport,
-  createBlock,
   createExportPayload,
-  createTemplate,
   dateKeyToOrdinal,
   dateMinuteToTimestamp,
-  duplicateBlock,
   findAvailableStart,
   formatMinutes,
   formatTimeValue,
   getBlocksForDate,
   getWeekSummary,
   importStatePayload,
-  instantiateTemplateWithReport,
   localDateKey,
   parseTimeValue,
-  sanitizeState,
-  setBlockStatus,
-  updateBlockRecord,
-  validateSettings
+  sanitizeState
 } from "./lib/core.js";
-import { extensionApi, loadState, saveState } from "./lib/storage.js";
+import {
+  extensionApi,
+  requestState,
+  sendStateCommand
+} from "./lib/storage.js";
 
 const SLOT_HEIGHT = 64;
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -132,7 +127,11 @@ function dateAtNoon(date) {
 }
 
 function formatClock(date, minute) {
-  return clockFormatter.format(new Date(dateMinuteToTimestamp(date, minute)));
+  try {
+    return clockFormatter.format(new Date(dateMinuteToTimestamp(date, minute)));
+  } catch {
+    return formatTimeValue(minute);
+  }
 }
 
 function getErrorMessage(error) {
@@ -593,15 +592,19 @@ function render() {
   renderTimeline();
 }
 
-async function persist(nextState, successMessage) {
-  const maintained = applyMaintenance(nextState).state;
-  state = await saveState(maintained);
+async function runCommand(command, successMessage) {
+  const response = await sendStateCommand(command);
+  state = response.state;
   showGlobalError("");
   render();
-  if (successMessage) {
-    showToast(successMessage);
+  const message =
+    typeof successMessage === "function"
+      ? successMessage(response.result)
+      : successMessage;
+  if (message) {
+    showToast(message);
   }
-  return state;
+  return response;
 }
 
 function openBlockDialog(block = null) {
@@ -708,68 +711,38 @@ async function handleBlockAction(blockId, action) {
     if (!confirmed) {
       return;
     }
-    await persist(
-      { ...state, blocks: state.blocks.filter((candidate) => candidate.id !== block.id) },
+    await runCommand(
+      { name: "delete-block", blockId: block.id },
       "Block deleted."
     );
     return;
   }
   if (action === "duplicate") {
-    const duplicate = duplicateBlock(block, state.settings, state.blocks);
-    await persist(
-      { ...state, blocks: [...state.blocks, duplicate] },
+    await runCommand(
+      { name: "duplicate-block", blockId: block.id },
       "Block duplicated into the next available space."
     );
     return;
   }
   if (action === "shrink" || action === "grow") {
-    const delta =
-      state.settings.gridMinutes * (action === "grow" ? 1 : -1);
-    const duration = block.duration + delta;
-    if (duration < 1) {
-      throw new Error("A block must keep at least one minute.");
-    }
-    const updated = updateBlockRecord(
-      block,
-      { duration },
-      state.settings,
-      state.blocks
-    );
-    await persist(
-      {
-        ...state,
-        blocks: state.blocks.map((candidate) =>
-          candidate.id === block.id ? updated : candidate
-        )
-      },
-      `${block.label} is now ${formatMinutes(duration)}.`
+    await runCommand(
+      { name: "resize-block", blockId: block.id, direction: action },
+      (result) => `${block.label} is now ${formatMinutes(result.block.duration)}.`
     );
     return;
   }
   if (action === "complete") {
     const status = block.status === "completed" ? "planned" : "completed";
-    const updated = setBlockStatus(block, status);
-    await persist(
-      {
-        ...state,
-        blocks: state.blocks.map((candidate) =>
-          candidate.id === block.id ? updated : candidate
-        )
-      },
+    await runCommand(
+      { name: "set-status", blockId: block.id, status },
       status === "completed" ? "Block completed." : "Block reopened."
     );
     return;
   }
   if (action === "skip") {
     const status = block.status === "skipped" ? "planned" : "skipped";
-    const updated = setBlockStatus(block, status);
-    await persist(
-      {
-        ...state,
-        blocks: state.blocks.map((candidate) =>
-          candidate.id === block.id ? updated : candidate
-        )
-      },
+    await runCommand(
+      { name: "set-status", blockId: block.id, status },
       status === "skipped" ? "Block skipped." : "Block restored."
     );
   }
@@ -785,22 +758,18 @@ async function applyTemplate(templateId) {
   if (!template) {
     throw new Error("That template no longer exists.");
   }
-  const { additions, skipped } = instantiateTemplateWithReport(
-    template,
-    selectedDate,
-    state.settings,
-    state.blocks
-  );
-  if (!additions.length) {
-    throw new Error("Every template block conflicts with an existing block.");
-  }
-  await persist(
-    { ...state, blocks: [...state.blocks, ...additions] },
-    skipped.length
-      ? `${additions.length} template ${
-          additions.length === 1 ? "block" : "blocks"
-        } added; ${skipped.length} skipped for overlaps.`
-      : `${template.name} added to this day.`
+  await runCommand(
+    {
+      name: "apply-template",
+      templateId: template.id,
+      date: selectedDate
+    },
+    (result) =>
+      result.skipped
+        ? `${result.added} template ${
+            result.added === 1 ? "block" : "blocks"
+          } added; ${result.skipped} skipped for overlaps.`
+        : `${result.templateName} added to this day.`
   );
 }
 
@@ -817,16 +786,14 @@ async function deleteTemplate(templateId) {
   if (!confirmed) {
     return;
   }
-  await persist(
-    {
-      ...state,
-      templates: state.templates.filter((candidate) => candidate.id !== template.id)
-    },
+  await runCommand(
+    { name: "delete-template", templateId: template.id },
     "Template deleted."
   );
 }
 
 async function exportData() {
+  state = (await requestState()).state;
   const payload = createExportPayload(state);
   const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
     type: "application/json"
@@ -864,7 +831,7 @@ async function importFile(file) {
   if (!confirmed) {
     return;
   }
-  await persist(imported.state);
+  await runCommand({ name: "replace-state", state: imported.state });
   selectedDate = localDateKey();
   render();
   const repairCopy = imported.warnings.length
@@ -889,26 +856,18 @@ elements.blockForm.addEventListener("submit", (event) => {
     tag: elements.tagInput.value,
     color: elements.colorInput.value
   };
-  if (!isDateEditable(input.date)) {
-    throw new Error(
-      `Choose a date inside the ${state.settings.retentionDays}-day retention window.`
-    );
-  }
   void (async () => {
     try {
-      const block = current
-        ? updateBlockRecord(current, input, state.settings, state.blocks)
-        : createBlock(input, state.settings, state.blocks);
-      const blocks = current
-        ? state.blocks.map((candidate) =>
-            candidate.id === current.id ? block : candidate
-          )
-        : [...state.blocks, block];
-      selectedDate = block.date;
-      await persist(
-        { ...state, blocks },
+      const response = await runCommand(
+        {
+          name: "save-block",
+          blockId: current?.id ?? null,
+          input
+        },
         current ? "Block updated." : "Block added."
       );
+      selectedDate = response.result.block.date;
+      render();
       elements.blockDialog.close();
     } catch (error) {
       setFormError(elements.blockFormError, getErrorMessage(error));
@@ -943,32 +902,10 @@ elements.settingsForm.addEventListener("submit", (event) => {
         rolloverIncomplete: elements.rolloverInput.checked,
         reducedMotion: elements.reducedMotionInput.checked
       };
-      const errors = validateSettings(settings);
-      if (settings.defaultDuration > settings.dayEnd - settings.dayStart) {
-        errors.push({
-          message: "Default duration must fit inside the workday."
-        });
-      }
-      const todayOrdinal = dateKeyToOrdinal(localDateKey());
-      const outside = state.blocks.filter((block) => {
-        const currentOrFuture = dateKeyToOrdinal(block.date) >= todayOrdinal;
-        return (
-          currentOrFuture &&
-          (block.startMinute < settings.dayStart ||
-            block.startMinute + block.duration > settings.dayEnd)
-        );
-      });
-      if (outside.length) {
-        errors.push({
-          message: `${outside.length} existing ${
-            outside.length === 1 ? "block falls" : "blocks fall"
-          } outside those workday bounds. Adjust those blocks first.`
-        });
-      }
-      if (errors.length) {
-        throw new Error(errors.map((entry) => entry.message).join(" "));
-      }
-      await persist({ ...state, settings }, "Settings saved.");
+      await runCommand(
+        { name: "update-settings", settings },
+        "Settings saved."
+      );
       elements.settingsDialog.close();
     } catch (error) {
       setFormError(elements.settingsFormError, getErrorMessage(error));
@@ -981,12 +918,12 @@ elements.templateForm.addEventListener("submit", (event) => {
   setFormError(elements.templateFormError);
   void (async () => {
     try {
-      const template = createTemplate(
-        elements.templateNameInput.value,
-        getDayBlocks()
-      );
-      await persist(
-        { ...state, templates: [...state.templates, template] },
+      await runCommand(
+        {
+          name: "save-template",
+          templateName: elements.templateNameInput.value,
+          date: selectedDate
+        },
         "Template saved independently from this day."
       );
       elements.templateDialog.close();
@@ -1067,26 +1004,18 @@ elements.copyYesterdayButton.addEventListener("click", () => {
         );
       }
       const yesterday = addDays(selectedDate, -1);
-      const source = getDayBlocks(yesterday);
-      if (!source.length) {
-        throw new Error("Yesterday has no blocks to copy.");
-      }
-      const { additions, skipped } = copyBlocksToDateWithReport(
-        source,
-        selectedDate,
-        state.settings,
-        state.blocks
-      );
-      if (!additions.length) {
-        throw new Error("Every copied block conflicts with an existing block.");
-      }
-      await persist(
-        { ...state, blocks: [...state.blocks, ...additions] },
-        skipped.length
-          ? `${additions.length} copied; ${skipped.length} skipped for overlaps.`
-          : `${source.length} ${
-              source.length === 1 ? "block" : "blocks"
-            } copied from yesterday.`
+      await runCommand(
+        {
+          name: "copy-day",
+          sourceDate: yesterday,
+          targetDate: selectedDate
+        },
+        (result) =>
+          result.skipped
+            ? `${result.added} copied; ${result.skipped} skipped for overlaps.`
+            : `${result.added} ${
+                result.added === 1 ? "block" : "blocks"
+              } copied from yesterday.`
       );
     } catch (error) {
       showToast(getErrorMessage(error), { error: true });
@@ -1124,11 +1053,8 @@ elements.clearDayButton.addEventListener("click", () => {
     if (!confirmed) {
       return;
     }
-    await persist(
-      {
-        ...state,
-        blocks: state.blocks.filter((block) => block.date !== selectedDate)
-      },
+    await runCommand(
+      { name: "clear-day", date: selectedDate },
       "Day cleared."
     );
   })().catch((error) =>
@@ -1178,7 +1104,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 async function initialize() {
   try {
-    state = await loadState({ maintain: true });
+    state = (await requestState()).state;
     render();
     setInterval(() => {
       if (selectedDate === localDateKey()) {

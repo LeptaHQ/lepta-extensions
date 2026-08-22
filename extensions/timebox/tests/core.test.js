@@ -218,6 +218,24 @@ test("selects current, next, and free time using absolute local timestamps", () 
   assert.equal(gap.freeMinutes, 20);
 });
 
+test("bounds pre-workday free time to configured day start", () => {
+  const date = "2026-08-22";
+  const state = createDefaultState();
+  state.settings.dayStart = 8 * 60;
+  state.settings.dayEnd = 18 * 60;
+  state.blocks = [
+    makeBlock({ id: "next", date, startMinute: 10 * 60, duration: 30 })
+  ];
+  const context = getTimelineContext(
+    state,
+    dateMinuteToTimestamp(date, 6 * 60)
+  );
+  assert.equal(context.phase, "before-workday");
+  assert.equal(context.freeStartAt, dateMinuteToTimestamp(date, 8 * 60));
+  assert.equal(context.freeUntil, dateMinuteToTimestamp(date, 10 * 60));
+  assert.equal(context.freeMinutes, 120);
+});
+
 test("keeps an explicitly active block current after its planned end", () => {
   const date = "2026-08-22";
   const state = createDefaultState();
