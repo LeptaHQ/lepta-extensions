@@ -508,15 +508,11 @@ try {
     "two-person presence"
   );
 
-  await evaluate(
-    guest.sidepanel,
-    `document.querySelector("#openMediaButton").click(); true`
-  );
   const guestPlayer = await currentPlayer(guest);
   await waitFor(
     guest.sidepanel,
     `document.querySelector("#bindTabButton").hidden`,
-    "guest player binding",
+    "automatic guest player binding",
     20_000
   );
 

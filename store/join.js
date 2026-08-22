@@ -1,6 +1,7 @@
 const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const parameters = new URLSearchParams(location.search);
 const previewMode = parameters.has("preview");
+let roomMediaUrl = null;
 const code = String(parameters.get("room") ?? "")
   .toUpperCase()
   .replace(/[^A-Z0-9]/g, "")
@@ -20,6 +21,7 @@ const elements = {
 
 elements.code.textContent = validCode ? code : "INVALID";
 elements.displayName.value = localStorage.getItem("siniDisplayName") ?? "";
+elements.openButton.disabled = true;
 
 function apiOrigin() {
   return location.hostname === "localhost" || location.hostname === "127.0.0.1"
@@ -27,10 +29,30 @@ function apiOrigin() {
     : location.origin;
 }
 
+function safeMediaUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:") {
+      return url.href;
+    }
+    if (
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(location.hostname) &&
+      ["localhost", "127.0.0.1"].includes(url.hostname)
+    ) {
+      return url.href;
+    }
+  } catch {
+    // The room metadata did not contain a usable watch URL.
+  }
+  return null;
+}
+
 async function loadRoom() {
   if (previewMode) {
     elements.description.textContent =
       "Maya invited you to watch The Last Light — Episode 4 with 3 friends.";
+    elements.openButton.disabled = false;
     return;
   }
   if (!validCode) {
@@ -45,10 +67,15 @@ async function loadRoom() {
     if (!response.ok) {
       throw new Error(result.error ?? "That room is unavailable.");
     }
+    roomMediaUrl = safeMediaUrl(result.room.media?.url);
+    if (!roomMediaUrl) {
+      throw new Error("That room does not have a valid watch link.");
+    }
     const count = Number(result.participantCount ?? 0);
     elements.description.textContent = `${result.room.media.title} on ${
       result.room.media.platform
     } · ${count} ${count === 1 ? "person is" : "people are"} already inside.`;
+    elements.openButton.disabled = false;
   } catch (error) {
     elements.status.textContent = error.message;
     elements.openButton.disabled = true;
@@ -64,8 +91,13 @@ window.addEventListener("message", (event) => {
   }
   if (event.data?.type === "SINI_JOIN_RESULT") {
     if (event.data.ok) {
-      elements.status.textContent = "You’re in. Open the shared title and press play.";
+      elements.status.textContent = roomMediaUrl
+        ? "You’re in. Opening the shared title…"
+        : "You’re in. Open the shared title from Sini.";
       elements.fallback.hidden = true;
+      if (roomMediaUrl) {
+        setTimeout(() => location.assign(roomMediaUrl), 300);
+      }
     } else {
       elements.status.textContent = event.data.error ?? "Sini could not join the room.";
       elements.openButton.disabled = false;
