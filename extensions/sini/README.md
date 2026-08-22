@@ -37,6 +37,16 @@ chrome.storage.local.set({
 
 The production endpoint is `https://extensions.lepta.app`.
 
+## Release package
+
+From the repository root:
+
+```sh
+npm run package:sini
+```
+
+Upload `dist/sini-1.0.0.zip` to the Chrome Web Store Developer Dashboard. The storefront also serves `store/downloads/sini.zip` for manual beta installation until the official listing URL is configured.
+
 ## Privacy and limits
 
 Room data is sent through the Sini Cloudflare Worker so participants can synchronize across devices. Rooms expire after six hours and empty rooms are removed after ten minutes. Chat is capped at the latest 80 messages. No account, analytics SDK, video content, passwords, or streaming credentials are collected.

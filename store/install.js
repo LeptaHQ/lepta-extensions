@@ -31,12 +31,10 @@ async function copyValue(value, statusElement, successMessage) {
 export async function initializeInstaller() {
   const dialog = document.querySelector("#installDialog");
   const pathValue = document.querySelector("#extensionPath");
-  const copyPathButton = document.querySelector("#copyPathButton");
+  const downloadButton = document.querySelector("#downloadExtensionButton");
   const copyUrlButton = document.querySelector("#copyExtensionsUrlButton");
   const copyStatus = document.querySelector("#copyStatus");
   const closeButtons = dialog.querySelectorAll("[data-close-dialog]");
-  let selectedExtension = null;
-
   try {
     storeConfig = await loadStoreConfig();
   } catch (error) {
@@ -49,7 +47,7 @@ export async function initializeInstaller() {
       return;
     }
 
-    selectedExtension = installButton.dataset.installExtension;
+    const selectedExtension = installButton.dataset.installExtension;
     const installConfig = storeConfig?.extensions?.[selectedExtension];
     dialog.style.setProperty(
       "--green",
@@ -69,20 +67,19 @@ export async function initializeInstaller() {
       return;
     }
 
-    pathValue.textContent =
-      installConfig?.localPath ?? "The folder containing manifest.json";
+    const downloadUrl =
+      installConfig?.downloadUrl ?? `/store/downloads/${selectedExtension}.zip`;
+    const downloadName =
+      new URL(downloadUrl, location.href).pathname.split("/").pop() ??
+      `${selectedExtension}.zip`;
+    pathValue.textContent = downloadName;
+    downloadButton.href = downloadUrl;
+    downloadButton.download = downloadName;
     setCopyStatus(
       copyStatus,
-      storeConfig
-        ? "Local development install"
-        : "Run this page with npm run store to reveal the local path."
+      "Extract the ZIP before choosing Load unpacked in Chrome."
     );
     dialog.showModal();
-  });
-
-  copyPathButton.addEventListener("click", () => {
-    const localPath = storeConfig?.extensions?.[selectedExtension]?.localPath;
-    void copyValue(localPath, copyStatus, "Extension folder copied.");
   });
 
   copyUrlButton.addEventListener("click", () => {

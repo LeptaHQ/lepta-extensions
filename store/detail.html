@@ -114,13 +114,16 @@
         <strong>extensions</strong>
       </div>
       <p>Useful additions for a better browser.</p>
-      <span>extensions.lepta.app</span>
+      <span class="footer-links">
+        <a href="./privacy.html">Privacy</a>
+        <span>extensions.lepta.app</span>
+      </span>
     </footer>
 
     <dialog class="install-dialog" id="installDialog">
       <div class="dialog-header">
         <div>
-          <p class="eyebrow">Local installation</p>
+          <p class="eyebrow">Manual installation</p>
           <h2>Add to your browser</h2>
         </div>
         <button
@@ -134,50 +137,50 @@
       </div>
 
       <p class="dialog-intro">
-        Chrome only installs published extensions from its official store. During
-        development, load this extension directly from its project folder.
+        Until the Chrome Web Store listing is live, download the release ZIP,
+        extract it, and load the extracted folder in Chrome.
       </p>
 
       <ol class="install-steps">
         <li>
           <span>1</span>
           <div>
-            <strong>Open the extensions manager</strong>
-            <p>Paste <code>chrome://extensions</code> into a new tab.</p>
+            <strong>Download and extract the ZIP</strong>
+            <p>The extracted folder contains <code>manifest.json</code>.</p>
           </div>
         </li>
         <li>
           <span>2</span>
           <div>
-            <strong>Enable Developer mode</strong>
-            <p>Use the switch in the upper-right corner.</p>
+            <strong>Open the extensions manager</strong>
+            <p>Go to <code>chrome://extensions</code> and enable Developer mode.</p>
           </div>
         </li>
         <li>
           <span>3</span>
           <div>
             <strong>Choose Load unpacked</strong>
-            <p>Select the extension folder shown below.</p>
+            <p>Select the extracted folder—not the ZIP file itself.</p>
           </div>
         </li>
       </ol>
 
       <div class="path-box">
-        <span>Extension folder</span>
-        <code id="extensionPath">The folder containing manifest.json</code>
+        <span>Download package</span>
+        <code id="extensionPath">extension.zip</code>
       </div>
 
       <div class="dialog-actions">
         <button class="button secondary" id="copyExtensionsUrlButton" type="button">
           Copy chrome://extensions
         </button>
-        <button class="button primary" id="copyPathButton" type="button">
-          Copy extension folder
-        </button>
+        <a class="button primary" id="downloadExtensionButton" href="#" download>
+          Download ZIP
+        </a>
       </div>
 
       <p class="copy-status" id="copyStatus" role="status" aria-live="polite">
-        Local development install
+        Extract the ZIP before choosing Load unpacked in Chrome.
       </p>
     </dialog>
 

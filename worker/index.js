@@ -109,11 +109,13 @@ export default {
         extensions: {
           "touch-grass": {
             localPath: null,
-            chromeWebStoreUrl: env.TOUCH_GRASS_STORE_URL ?? null
+            chromeWebStoreUrl: env.TOUCH_GRASS_STORE_URL ?? null,
+            downloadUrl: "/store/downloads/touch-grass.zip"
           },
           sini: {
             localPath: null,
-            chromeWebStoreUrl: env.SINI_STORE_URL ?? null
+            chromeWebStoreUrl: env.SINI_STORE_URL ?? null,
+            downloadUrl: "/store/downloads/sini.zip"
           }
         }
       });

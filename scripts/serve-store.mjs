@@ -8,11 +8,13 @@ const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXTENSION_CONFIG = {
   "touch-grass": {
     localPath: resolve(REPOSITORY_ROOT, "extensions", "touch-grass"),
-    chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null
+    chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null,
+    downloadUrl: "/store/downloads/touch-grass.zip"
   },
   sini: {
     localPath: resolve(REPOSITORY_ROOT, "extensions", "sini"),
-    chromeWebStoreUrl: process.env.SINI_STORE_URL ?? null
+    chromeWebStoreUrl: process.env.SINI_STORE_URL ?? null,
+    downloadUrl: "/store/downloads/sini.zip"
   }
 };
 const PORT = Number(process.env.PORT ?? 4173);
@@ -35,7 +37,8 @@ const MIME_TYPES = {
   ".json": "application/json; charset=utf-8",
   ".mp4": "video/mp4",
   ".png": "image/png",
-  ".svg": "image/svg+xml; charset=utf-8"
+  ".svg": "image/svg+xml; charset=utf-8",
+  ".zip": "application/zip"
 };
 
 function setSecurityHeaders(response) {
