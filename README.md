@@ -6,11 +6,11 @@ Source for the extension catalog at `extensions.lepta.app` and the browser exten
 
 ```text
 extensions/
-  quiet-feed/        Quiet Feed browser extension
-  tab-garden/        Tab Garden browser extension
+  sini/              Sini watch-party extension
   touch-grass/       Touch Grass browser extension
 store/               Lepta Extensions storefront
 scripts/             Repository-level tooling
+worker/              Cloudflare Worker and Sini room Durable Object
 ```
 
 Every extension is self-contained under `extensions/<slug>/`, including its manifest, runtime files, assets, and tests.
@@ -31,7 +31,14 @@ npm run check
 npm run icons
 ```
 
-The storefront is dependency-free and ready to deploy from `store/` to Cloudflare Pages with the custom domain `extensions.lepta.app`.
+The storefront and extensions are dependency-free. Sini uses a Cloudflare Worker with a SQLite-backed Durable Object for short-lived realtime rooms.
+
+Run the full local stack in two terminals:
+
+```sh
+npm run worker
+npm run store
+```
 
 ## Deploy to Cloudflare
 
@@ -41,4 +48,4 @@ When importing the repository as a Worker, leave the build command empty and use
 npx wrangler deploy
 ```
 
-`wrangler.jsonc` publishes `store/` as static assets. Keep Cloudflare Access disabled for the public extension catalog.
+`wrangler.jsonc` publishes `store/` as static assets, routes `/api/sini/*` through the Worker, and provisions the `SiniRoom` Durable Object. Keep Cloudflare Access disabled so invitation links and extension WebSockets remain public.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Sini</title>
+  <defs>
+    <linearGradient id="bg" x1="18" y1="12" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#221726"/>
+      <stop offset="1" stop-color="#09080f"/>
+    </linearGradient>
+    <linearGradient id="play" x1="49" y1="39" x2="87" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff7ca5"/>
+      <stop offset="1" stop-color="#ff4f83"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="36" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="39" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="5"/>
+  <path d="M53 43.8c0-4 4.4-6.4 7.8-4.2l31.8 20.4a5 5 0 0 1 0 8.4L60.8 88.8A5 5 0 0 1 53 84.6V43.8Z" fill="url(#play)"/>
+  <circle cx="28" cy="39" r="9" fill="#8d7cff" stroke="#09080f" stroke-width="5"/>
+  <circle cx="101" cy="91" r="9" fill="#5ee6c4" stroke="#09080f" stroke-width="5"/>
+  <path d="M33.5 46.2c5 7.2 7.6 15 7.6 23.6M94.4 83.3c-5-7-7.5-14.7-7.5-23.2" fill="none" stroke="#fff" stroke-linecap="round" stroke-opacity=".72" stroke-width="4"/>
+</svg>

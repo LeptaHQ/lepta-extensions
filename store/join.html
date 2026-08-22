@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Join a Sini watch party with your room code."
+    />
+    <meta name="theme-color" content="#09080f" />
+    <title>Join a Sini watch party</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="join-page">
+    <div class="ambient ambient-left join-ambient" aria-hidden="true"></div>
+    <div class="ambient ambient-right" aria-hidden="true"></div>
+
+    <header class="site-header page-width">
+      <a class="store-brand" href="./" aria-label="Lepta Extensions home">
+        <span class="store-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>lepta</span>
+        <strong>extensions</strong>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="./detail.html?id=sini">About Sini</a>
+        <span class="domain-pill">extensions.lepta.app</span>
+      </nav>
+    </header>
+
+    <main class="join-main page-width">
+      <section class="join-card">
+        <div class="join-mark">
+          <img src="./assets/sini-logo.svg" alt="" />
+          <span class="join-live"><i></i> Party invitation</span>
+        </div>
+
+        <p class="eyebrow">You have a seat</p>
+        <h1>You’re invited<br />to watch together.</h1>
+        <p class="join-description" id="roomDescription">
+          Open Sini to meet everyone at the same scene.
+        </p>
+
+        <div class="invite-code">
+          <span>Room code</span>
+          <strong id="inviteCode">—</strong>
+        </div>
+
+        <label class="join-name-label" for="joinDisplayName">Your display name</label>
+        <input
+          class="join-name-input"
+          id="joinDisplayName"
+          maxlength="24"
+          autocomplete="nickname"
+          placeholder="How friends will see you"
+        />
+
+        <button class="button primary large join-sini-button" id="openSiniButton" type="button">
+          Open Sini and join
+          <span aria-hidden="true">→</span>
+        </button>
+
+        <p class="join-status" id="joinStatus" role="status" aria-live="polite">
+          Sini opens beside your browser.
+        </p>
+
+        <div class="join-fallback" id="joinFallback" hidden>
+          <strong>Sini is not installed yet.</strong>
+          <p>Add it to Chrome, then open this invitation again.</p>
+          <a class="button secondary" href="./detail.html?id=sini">Get Sini</a>
+        </div>
+
+        <p class="join-footnote">
+          Everyone watches through their own streaming account. Sini only shares
+          timing, presence, chat, and reactions.
+        </p>
+      </section>
+
+      <aside class="join-orbit" aria-hidden="true">
+        <span class="join-ring ring-one"></span>
+        <span class="join-ring ring-two"></span>
+        <span class="join-play"></span>
+        <span class="join-person person-one">M</span>
+        <span class="join-person person-two">L</span>
+        <span class="join-person person-three">N</span>
+      </aside>
+    </main>
+
+    <script type="module" src="./join.js"></script>
+  </body>
+</html>

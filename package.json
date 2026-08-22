@@ -5,12 +5,14 @@
   "type": "module",
   "description": "The Lepta Extensions catalog and its browser extensions.",
   "scripts": {
-    "check": "node --check scripts/serve-store.mjs && node --check store/catalog.js && node --check store/detail.js && node --check store/index.js && node --check store/install.js && find extensions -name '*.js' -print0 | xargs -0 -n1 node --check",
-    "icons": "npm run icons:touch-grass && npm run icons:quiet-feed && npm run icons:tab-garden",
-    "icons:quiet-feed": "node extensions/quiet-feed/scripts/generate-icons.mjs",
-    "icons:tab-garden": "node extensions/tab-garden/scripts/generate-icons.mjs",
+    "check": "node --check scripts/serve-store.mjs && node --check store/catalog.js && node --check store/detail.js && node --check store/index.js && node --check store/install.js && node --check store/join.js && node --check worker/index.js && find worker/lib extensions -name '*.js' -print0 | xargs -0 -n1 node --check",
+    "icons": "npm run icons:touch-grass && npm run icons:sini",
+    "icons:sini": "node extensions/sini/scripts/generate-icons.mjs",
     "icons:touch-grass": "node extensions/touch-grass/scripts/generate-icons.mjs",
+    "smoke:sini": "node scripts/smoke-sini.mjs",
+    "smoke:sini:browser": "node scripts/smoke-sini-browser.mjs",
     "store": "node scripts/serve-store.mjs",
-    "test": "node --test extensions/*/tests/*.test.js"
+    "worker": "npx wrangler dev --port 8787 --var SINI_ALLOW_LOCALHOST:true",
+    "test": "node --test extensions/*/tests/*.test.js worker/tests/*.test.js"
   }
 }

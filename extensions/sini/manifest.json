@@ -1,0 +1,101 @@
+{
+  "manifest_version": 3,
+  "name": "Sini — Watch Together",
+  "short_name": "Sini",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "description": "Create a synchronized watch party with a code or link, live chat, and reactions.",
+  "permissions": [
+    "alarms",
+    "scripting",
+    "sidePanel",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.youtube.com/*",
+    "https://youtu.be/*",
+    "https://*.netflix.com/*",
+    "https://*.disneyplus.com/*",
+    "https://*.primevideo.com/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.ca/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.amazon.com.au/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.es/*",
+    "https://*.amazon.fr/*",
+    "https://*.amazon.in/*",
+    "https://*.amazon.it/*",
+    "https://*.amazon.co.jp/*",
+    "https://*.amazon.com.br/*",
+    "https://*.amazon.com.mx/*",
+    "https://*.hulu.com/*",
+    "https://*.max.com/*",
+    "https://*.hbomax.com/*",
+    "https://extensions.lepta.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Sini",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://youtu.be/*",
+        "https://*.netflix.com/*",
+        "https://*.disneyplus.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.ca/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.amazon.com.au/*",
+        "https://*.amazon.de/*",
+        "https://*.amazon.es/*",
+        "https://*.amazon.fr/*",
+        "https://*.amazon.in/*",
+        "https://*.amazon.it/*",
+        "https://*.amazon.co.jp/*",
+        "https://*.amazon.com.br/*",
+        "https://*.amazon.com.mx/*",
+        "https://*.hulu.com/*",
+        "https://*.max.com/*",
+        "https://*.hbomax.com/*"
+      ],
+      "js": [
+        "lib/core-runtime.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://extensions.lepta.app/join*"
+      ],
+      "js": [
+        "lib/core-runtime.js",
+        "join.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  }
+}

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09080f" />
+    <title>Sini</title>
+    <link rel="stylesheet" href="./sidepanel.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <img src="./assets/logo.svg" alt="" />
+        <div>
+          <strong>Sini</strong>
+          <span>watch together</span>
+        </div>
+      </div>
+      <span class="connection-pill" id="connectionPill">
+        <i></i>
+        <span>Ready</span>
+      </span>
+    </header>
+
+    <main>
+      <section class="landing-view" id="landingView">
+        <div class="hero-art" aria-hidden="true">
+          <span class="orbit orbit-one"></span>
+          <span class="orbit orbit-two"></span>
+          <span class="hero-play"></span>
+          <span class="avatar-dot dot-one"></span>
+          <span class="avatar-dot dot-two"></span>
+          <span class="avatar-dot dot-three"></span>
+        </div>
+
+        <div class="landing-copy">
+          <p class="eyebrow">Tonight, together</p>
+          <h1>The distance<br />doesn’t get a seat.</h1>
+          <p>
+            Keep the movie in sync, talk without covering the screen, and react
+            at the exact same moment.
+          </p>
+        </div>
+
+        <label class="field-label" for="displayName">Your display name</label>
+        <input
+          class="text-field"
+          id="displayName"
+          maxlength="24"
+          autocomplete="nickname"
+          placeholder="How friends will see you"
+        />
+
+        <button class="primary-button create-button" id="createButton" type="button">
+          <span class="button-play" aria-hidden="true"></span>
+          Start a party from this tab
+        </button>
+
+        <div class="divider"><span>or join your people</span></div>
+
+        <form class="join-form" id="joinForm">
+          <label class="sr-only" for="roomCode">Eight-character room code</label>
+          <input
+            class="code-field"
+            id="roomCode"
+            maxlength="8"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="ROOMCODE"
+          />
+          <button class="secondary-button" type="submit">Join</button>
+        </form>
+
+        <div class="service-row" aria-label="Supported services">
+          <span>YouTube</span>
+          <span>Netflix</span>
+          <span>Disney+</span>
+          <span>Prime Video</span>
+          <span>Hulu</span>
+          <span>Max / HBO</span>
+        </div>
+      </section>
+
+      <section class="room-view" id="roomView" hidden>
+        <div class="room-topline">
+          <button class="room-code" id="copyInviteButton" type="button">
+            <span>Room</span>
+            <strong id="roomCodeLabel">—</strong>
+            <i aria-hidden="true">Copy link</i>
+          </button>
+          <button class="icon-button" id="leaveButton" type="button" aria-label="Leave party">
+            ↗
+          </button>
+        </div>
+
+        <article class="now-card">
+          <div class="poster-mark" aria-hidden="true">
+            <span></span>
+          </div>
+          <div class="now-copy">
+            <p id="mediaPlatform">Watch party</p>
+            <h2 id="mediaTitle">Choose a title</h2>
+            <span class="sync-status" id="syncStatus">Connecting…</span>
+          </div>
+          <button class="more-button" id="openMediaButton" type="button" aria-label="Open shared title">
+            ↗
+          </button>
+        </article>
+
+        <div class="watch-actions">
+          <button class="secondary-button" id="bindTabButton" type="button">
+            Connect this tab
+          </button>
+          <button class="secondary-button host-action" id="shareMediaButton" type="button">
+            Share this title
+          </button>
+        </div>
+
+        <section class="people-section" aria-labelledby="peopleTitle">
+          <div class="section-title">
+            <h2 id="peopleTitle">In the room</h2>
+            <span id="peopleCount">0 watching</span>
+          </div>
+          <div class="people-list" id="peopleList"></div>
+        </section>
+
+        <section class="control-card host-action" id="controlCard">
+          <div>
+            <span class="control-icon" aria-hidden="true">⌁</span>
+            <div>
+              <strong>Who controls playback?</strong>
+              <p>Change this any time.</p>
+            </div>
+          </div>
+          <select id="controlMode" aria-label="Playback control mode">
+            <option value="host">Host only</option>
+            <option value="everyone">Everyone</option>
+          </select>
+        </section>
+
+        <button class="countdown-button" id="countdownButton" type="button">
+          <span>3 · 2 · 1</span>
+          Countdown to play
+        </button>
+
+        <section class="chat-section" aria-labelledby="chatTitle">
+          <div class="section-title">
+            <h2 id="chatTitle">Chat</h2>
+            <span id="typingStatus"></span>
+          </div>
+          <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <div class="composer-shell" id="composerShell" hidden>
+      <div class="reaction-row" aria-label="Send a reaction">
+        <button type="button" data-reaction="❤️">❤️</button>
+        <button type="button" data-reaction="😂">😂</button>
+        <button type="button" data-reaction="😮">😮</button>
+        <button type="button" data-reaction="🍿">🍿</button>
+        <button type="button" data-reaction="👏">👏</button>
+        <button type="button" data-reaction="🔥">🔥</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <label class="sr-only" for="chatInput">Message the room</label>
+        <input
+          id="chatInput"
+          maxlength="400"
+          autocomplete="off"
+          placeholder="Say something…"
+        />
+        <button type="submit" aria-label="Send message">↑</button>
+      </form>
+    </div>
+
+    <div class="notice" id="notice" hidden>
+      <p id="noticeText"></p>
+      <button id="dismissNotice" type="button" aria-label="Dismiss message">×</button>
+    </div>
+
+    <div class="mini-reaction" id="miniReaction" aria-hidden="true"></div>
+    <script type="module" src="./sidepanel.js"></script>
+  </body>
+</html>

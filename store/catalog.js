@@ -63,125 +63,69 @@ export const extensions = Object.freeze([
     ]
   },
   {
-    id: "quiet-feed",
-    name: "Quiet Feed",
+    id: "sini",
+    name: "Sini",
     version: "1.0.0",
-    category: "Calm browsing",
+    category: "Watch together",
     status: "Available",
-    accent: "#76d5ff",
-    accentRgb: "118 213 255",
-    tagline: "Keep the utility. Lose the pull.",
+    accent: "#ff5f8f",
+    accentRgb: "255 95 143",
+    tagline: "The distance doesn’t get a seat.",
     description:
-      "Hide algorithmic feeds, recommendations, trends, comments, and popularity signals without blocking the websites you still need.",
-    icon: "./assets/quiet-feed-logo.svg",
-    preview: "./assets/quiet-feed-options.png",
-    blockedPreview: "./assets/quiet-feed-youtube.png",
-    previewLabel: "Quiet Feed settings",
-    previewAlt: "Quiet Feed controls for four supported sites",
-    blockedPreviewAlt: "YouTube with its homepage feed quieted",
+      "Create a synchronized watch party with a code or link, live chat, reactions, host controls, and a shared countdown.",
+    icon: "./assets/sini-logo.svg",
+    preview: "./assets/sini-sidepanel.png",
+    blockedPreview: "./assets/sini-invite.png",
+    previewLabel: "Sini watch party",
+    previewAlt: "Sini side panel with four friends watching and chatting together",
+    blockedPreviewAlt: "A Sini room invitation with its shared room code",
     showcase: {
-      eyebrow: "A quieter destination",
-      title: "The feed is gone. The useful parts remain.",
+      eyebrow: "One link. One moment.",
+      title: "Meet at the exact same scene.",
       description:
-        "Search, subscriptions, profiles, messages, and direct links still work. Quiet Feed removes the surfaces designed to keep you scrolling."
+        "Send a code or invite link, open the same title, and Sini keeps everyone together through pauses, seeks, buffering, and the inevitable group reaction."
     },
     trustDescription:
-      "Quiet Feed has no account, analytics, or remote service. Your preferences stay in Chrome and run only on YouTube, X, Instagram, and Reddit.",
-    detailUrl: "./detail.html?id=quiet-feed",
-    badges: ["Manifest V3", "Granular controls", "No tracking"],
+      "Sini never streams, proxies, or inspects the movie itself. Its short-lived Cloudflare rooms carry only playback timing, display names, chat, and reactions; participants use their own streaming accounts.",
+    detailUrl: "./detail.html?id=sini",
+    badges: ["Manifest V3", "Live sync", "No accounts"],
     features: [
       {
-        title: "Every surface is separate",
+        title: "Share a code or link",
         description:
-          "Control feeds, recommendations, trends, comments, and popularity signals independently for each site."
+          "Friends can enter the eight-character code or open your invitation link and jump straight into the room."
       },
       {
-        title: "The useful paths stay",
+        title: "Stay on the same frame",
         description:
-          "Keep search, subscriptions, profiles, messages, communities, and direct links available."
+          "Play, pause, seek, and speed changes follow an authoritative timeline, while ads and buffering pause correction safely."
       },
       {
-        title: "Reveal without resetting",
+        title: "Make it feel like a room",
         description:
-          "Use Show once when you intentionally need a hidden surface. Your normal filters return on the next navigation."
+          "See who joined, chat beside the movie, throw reactions onto the screen, and start together with a synchronized countdown."
       }
     ],
     permissions: [
       {
-        name: "Four supported websites",
+        name: "Supported streaming sites",
         reason:
-          "Applies your selected filters on YouTube, X, Instagram, and Reddit."
-      },
-      {
-        name: "Storage",
-        reason: "Keeps your site and surface preferences locally in Chrome."
-      }
-    ]
-  },
-  {
-    id: "tab-garden",
-    name: "Tab Garden",
-    version: "1.0.0",
-    category: "Tab management",
-    status: "Available",
-    accent: "#aa83ff",
-    accentRgb: "170 131 255",
-    tagline: "Give every tab a place to rest.",
-    description:
-      "Save whole windows, snooze tabs until they matter, group open work by domain, and restore calm sessions without sending browsing data anywhere.",
-    icon: "./assets/tab-garden-logo.svg",
-    preview: "./assets/tab-garden-options.png",
-    blockedPreview: "./assets/tab-garden-library.png",
-    previewLabel: "Tab Garden dashboard",
-    previewAlt: "Tab Garden dashboard with a saved session and snoozed tab",
-    blockedPreviewAlt:
-      "Tab Garden library with a saved session and recent snooze activity",
-    showcase: {
-      eyebrow: "Your tabs, intentionally tended",
-      title: "Set work aside without losing your place.",
-      description:
-        "Name and save an entire window, snooze a tab for later, or group the current window by domain. Everything remains restorable and local."
-    },
-    trustDescription:
-      "Tab Garden stores only the minimum tab details needed to restore your sessions. It has no accounts, analytics, remote favicons, or network service.",
-    detailUrl: "./detail.html?id=tab-garden",
-    badges: ["Manifest V3", "Local sessions", "Restart-safe snoozes"],
-    features: [
-      {
-        title: "Save before you close",
-        description:
-          "Archive a window only after its restorable tabs are safely stored, while pinned and restricted tabs stay open."
-      },
-      {
-        title: "Snooze that survives",
-        description:
-          "Bring tabs back in 15 minutes, an hour, tomorrow, or next week—even after restarting Chrome."
-      },
-      {
-        title: "Restore without duplicates",
-        description:
-          "Return a whole session or one tab into a current or new window without reopening URLs already there."
-      }
-    ],
-    permissions: [
-      {
-        name: "Tabs and tab groups",
-        reason:
-          "Reads the minimum tab details needed to save, group, close, and restore your sessions."
+          "Finds and synchronizes the active player on YouTube, Netflix, Disney+, Prime Video, Hulu, and Max/HBO."
       },
       {
         name: "Storage",
         reason:
-          "Keeps saved sessions, snoozed tabs, preferences, and activity locally in Chrome."
+          "Keeps your display name, active room, and host capability on this browser."
       },
       {
-        name: "Alarms",
-        reason: "Reopens snoozed tabs at the time you selected."
-      },
-      {
-        name: "Optional local file access",
+        name: "Side panel and tabs",
         reason:
-          "Restores file:// tabs only when you explicitly enable Chrome’s file-access switch."
+          "Keeps the party beside the movie and opens or connects the shared title you choose."
+      },
+      {
+        name: "Sini room service",
+        reason:
+          "Relays playback timing, presence, chat, and reactions through short-lived Cloudflare rooms."
       }
     ]
   }

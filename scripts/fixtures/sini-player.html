@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sini Test Player</title>
+    <link rel="stylesheet" href="./sini-player.css" />
+  </head>
+  <body>
+    <main>
+      <!-- CC0 fixture from MDN Interactive Examples. -->
+      <video
+        id="player"
+        muted
+        playsinline
+        preload="auto"
+        src="./flower-cc0.mp4"
+      ></video>
+      <div class="title-card">
+        <span>Sini test screening</span>
+        <h1>The Last Light</h1>
+        <p>A deterministic local player used only for extension smoke tests.</p>
+      </div>
+      <button id="togglePlayback" type="button">Play</button>
+    </main>
+    <script src="./sini-player.js"></script>
+  </body>
+</html>

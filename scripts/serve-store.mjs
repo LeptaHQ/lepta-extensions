@@ -10,13 +10,9 @@ const EXTENSION_CONFIG = {
     localPath: resolve(REPOSITORY_ROOT, "extensions", "touch-grass"),
     chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null
   },
-  "quiet-feed": {
-    localPath: resolve(REPOSITORY_ROOT, "extensions", "quiet-feed"),
-    chromeWebStoreUrl: process.env.QUIET_FEED_STORE_URL ?? null
-  },
-  "tab-garden": {
-    localPath: resolve(REPOSITORY_ROOT, "extensions", "tab-garden"),
-    chromeWebStoreUrl: process.env.TAB_GARDEN_STORE_URL ?? null
+  sini: {
+    localPath: resolve(REPOSITORY_ROOT, "extensions", "sini"),
+    chromeWebStoreUrl: process.env.SINI_STORE_URL ?? null
   }
 };
 const PORT = Number(process.env.PORT ?? 4173);
@@ -37,6 +33,7 @@ const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".mp4": "video/mp4",
   ".png": "image/png",
   ".svg": "image/svg+xml; charset=utf-8"
 };

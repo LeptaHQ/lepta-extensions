@@ -73,7 +73,62 @@ function createExtensionCard(extension) {
 }
 
 const extensionGrid = document.querySelector("#extensionGrid");
-extensionGrid.replaceChildren(...extensions.map(createExtensionCard));
+const catalogSearch = document.querySelector("#catalogSearch");
+const categoryFilter = document.querySelector("#categoryFilter");
+const catalogResults = document.querySelector("#catalogResults");
+const catalogEmpty = document.querySelector("#catalogEmpty");
+
+for (const category of [...new Set(extensions.map(({ category }) => category))].sort(
+  (left, right) => left.localeCompare(right)
+)) {
+  const option = document.createElement("option");
+  option.value = category;
+  option.textContent = category;
+  categoryFilter.append(option);
+}
+
+function matchesSearch(extension, query) {
+  if (!query) {
+    return true;
+  }
+
+  const searchable = [
+    extension.name,
+    extension.category,
+    extension.tagline,
+    extension.description,
+    ...extension.badges,
+    ...extension.features.flatMap(({ title, description }) => [
+      title,
+      description
+    ])
+  ]
+    .join(" ")
+    .toLowerCase();
+  return searchable.includes(query);
+}
+
+function renderCatalog() {
+  const query = catalogSearch.value.trim().toLowerCase();
+  const category = categoryFilter.value;
+  const visibleExtensions = extensions.filter(
+    (extension) =>
+      (!category || extension.category === category) &&
+      matchesSearch(extension, query)
+  );
+
+  extensionGrid.replaceChildren(
+    ...visibleExtensions.map(createExtensionCard)
+  );
+  catalogEmpty.hidden = visibleExtensions.length !== 0;
+  catalogResults.textContent = `${visibleExtensions.length} of ${
+    extensions.length
+  } ${extensions.length === 1 ? "extension" : "extensions"}`;
+}
+
+catalogSearch.addEventListener("input", renderCatalog);
+categoryFilter.addEventListener("change", renderCatalog);
+renderCatalog();
 document.querySelector("#extensionCount").textContent = String(extensions.length);
 document.querySelector("#extensionNoun").textContent =
   extensions.length === 1 ? "extension" : "extensions";

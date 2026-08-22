@@ -68,7 +68,32 @@
           <span class="collection-count" id="collectionCount">01</span>
         </div>
 
+        <div class="catalog-toolbar" aria-label="Filter extensions">
+          <label class="catalog-search" for="catalogSearch">
+            <span aria-hidden="true">⌕</span>
+            <span class="sr-only">Search extensions</span>
+            <input
+              id="catalogSearch"
+              type="search"
+              autocomplete="off"
+              placeholder="Search the collection"
+            />
+          </label>
+          <label class="catalog-filter" for="categoryFilter">
+            <span class="sr-only">Filter by category</span>
+            <select id="categoryFilter">
+              <option value="">All categories</option>
+            </select>
+          </label>
+          <span class="catalog-results" id="catalogResults" role="status"></span>
+        </div>
+
         <div class="extension-grid" id="extensionGrid"></div>
+        <div class="catalog-empty" id="catalogEmpty" hidden>
+          <span aria-hidden="true">⌕</span>
+          <h3>No extension matches that search.</h3>
+          <p>Try a different name, feature, or category.</p>
+        </div>
       </section>
 
       <section class="principles page-width">
