@@ -23,6 +23,7 @@ import {
 import { extensionApi, loadState, saveState } from "./lib/store.js";
 
 const NEXT_SNOOZE_ALARM = "tab-garden-next-snooze";
+const SNOOZE_RECOVERY_ALARM = "tab-garden-snooze-recovery";
 const RETRY_BASE_MINUTES = 5;
 const GROUP_COLORS = ["purple", "green", "blue", "cyan", "yellow", "pink"];
 const VALID_RESTORE_TARGETS = new Set(["current", "new"]);
@@ -174,7 +175,7 @@ async function scheduleNextSnoozeAlarm(state) {
 
 async function scheduleSnoozeRecoveryAlarm() {
   try {
-    await extensionApi.alarms.create(NEXT_SNOOZE_ALARM, {
+    await extensionApi.alarms.create(SNOOZE_RECOVERY_ALARM, {
       when: Date.now() + RETRY_BASE_MINUTES * 60 * 1000
     });
   } catch (error) {
@@ -420,6 +421,7 @@ async function saveCurrentWindow(message, archive) {
       const currentUrl = normalizeComparableUrl(getEffectiveTabUrl(currentTab));
       const savedUrl = normalizeComparableUrl(savedTab.url);
       if (
+        currentTab.windowId !== windowId ||
         currentTab.active ||
         currentTab.pinned ||
         (isFileUrl(savedTab.url) && !(await isFileAccessAllowed())) ||
@@ -664,7 +666,32 @@ async function snoozeTab(message) {
 async function processDueSnoozes() {
   const state = await loadState();
   const now = Date.now();
-  const dueSnoozes = state.snoozes.filter((snooze) => snooze.dueAt <= now);
+  let reconciliationChanged = false;
+  state.snoozes = state.snoozes.filter((snooze) => {
+    if (snooze.status === "restored") {
+      reconciliationChanged = true;
+      return false;
+    }
+    if (snooze.status === "restoring") {
+      snooze.status = "attention";
+      snooze.lastError =
+        "An earlier restore was interrupted. Restore again or cancel after checking your open tabs.";
+      reconciliationChanged = true;
+    }
+    return true;
+  });
+  if (reconciliationChanged) {
+    try {
+      await saveState(state);
+    } catch (error) {
+      await scheduleSnoozeRecoveryAlarm();
+      throw error;
+    }
+  }
+
+  const dueSnoozes = state.snoozes.filter(
+    (snooze) => snooze.status === "scheduled" && snooze.dueAt <= now
+  );
   const fileAccessAllowed = await isFileAccessAllowed();
   let openTabs = [];
   try {
@@ -681,55 +708,86 @@ async function processDueSnoozes() {
   let failureCount = 0;
 
   for (const snooze of dueSnoozes) {
+    snooze.status = "restoring";
+    snooze.restoreStartedAt = now;
+    snooze.restoredAt = null;
+    snooze.lastError = "";
     try {
-      const comparableUrl = normalizeComparableUrl(snooze.tab.url);
+      await saveState(state);
+    } catch (error) {
+      await scheduleSnoozeRecoveryAlarm();
+      throw error;
+    }
+
+    let comparableUrl = null;
+    try {
+      comparableUrl = normalizeComparableUrl(snooze.tab.url);
       if (comparableUrl && openUrls.has(comparableUrl)) {
-        state.snoozes = state.snoozes.filter((item) => item.id !== snooze.id);
-        awakenedCount += 1;
-        continue;
-      }
+        openUrls.add(comparableUrl);
+      } else {
+        if (isFileUrl(snooze.tab.url) && !fileAccessAllowed) {
+          throw new Error(fileAccessError());
+        }
 
-      if (isFileUrl(snooze.tab.url) && !fileAccessAllowed) {
-        throw new Error(fileAccessError());
-      }
+        const tab = await extensionApi.tabs.create({
+          url: snooze.tab.url,
+          active: false,
+          pinned: snooze.tab.pinned
+        });
 
-      const tab = await extensionApi.tabs.create({
-        url: snooze.tab.url,
-        active: false,
-        pinned: snooze.tab.pinned
-      });
+        if (
+          snooze.tab.groupLabel &&
+          !snooze.tab.pinned &&
+          Number.isInteger(tab?.id)
+        ) {
+          try {
+            const groupId = await extensionApi.tabs.group({ tabIds: [tab.id] });
+            await extensionApi.tabGroups.update(groupId, {
+              title: snooze.tab.groupLabel,
+              color: "purple",
+              collapsed: false
+            });
+          } catch (error) {
+            console.warn(
+              "Tab Garden reopened a tab without its former group.",
+              error
+            );
+          }
+        }
 
-      if (
-        snooze.tab.groupLabel &&
-        !snooze.tab.pinned &&
-        Number.isInteger(tab?.id)
-      ) {
-        try {
-          const groupId = await extensionApi.tabs.group({ tabIds: [tab.id] });
-          await extensionApi.tabGroups.update(groupId, {
-            title: snooze.tab.groupLabel,
-            color: "purple",
-            collapsed: false
-          });
-        } catch (error) {
-          console.warn("Tab Garden reopened a tab without its former group.", error);
+        if (comparableUrl) {
+          openUrls.add(comparableUrl);
         }
       }
 
+      snooze.status = "restored";
+      snooze.restoredAt = Date.now();
+      snooze.lastAttemptAt = snooze.restoredAt;
+      await saveState(state);
       state.snoozes = state.snoozes.filter((item) => item.id !== snooze.id);
-      if (comparableUrl) {
-        openUrls.add(comparableUrl);
-      }
       awakenedCount += 1;
     } catch (error) {
+      if (snooze.status === "restored") {
+        await scheduleSnoozeRecoveryAlarm();
+        throw error;
+      }
       snooze.attempts += 1;
       snooze.lastAttemptAt = now;
       snooze.lastError = safeErrorMessage(error);
+      snooze.status = "scheduled";
+      snooze.restoreStartedAt = null;
+      snooze.restoredAt = null;
       const retryMinutes = Math.min(
         60,
         RETRY_BASE_MINUTES * 2 ** Math.min(snooze.attempts - 1, 4)
       );
       snooze.dueAt = now + retryMinutes * 60 * 1000;
+      try {
+        await saveState(state);
+      } catch (saveError) {
+        await scheduleSnoozeRecoveryAlarm();
+        throw saveError;
+      }
       failureCount += 1;
     }
   }
@@ -756,6 +814,7 @@ async function processDueSnoozes() {
       await saveState(state);
     }
     await scheduleNextSnoozeAlarm(state);
+    await extensionApi.alarms.clear(SNOOZE_RECOVERY_ALARM);
   } catch (error) {
     await scheduleSnoozeRecoveryAlarm();
     throw error;
@@ -836,21 +895,83 @@ async function restoreSnooze(message) {
   if (!snooze) {
     throw new Error("That snoozed tab no longer exists.");
   }
+  if (snooze.status === "restoring") {
+    throw new Error("That snooze is already being restored. Check again shortly.");
+  }
+  if (snooze.status === "restored") {
+    state.snoozes = state.snoozes.filter((item) => item.id !== snooze.id);
+    try {
+      await saveState(state);
+      await scheduleNextSnoozeAlarm(state);
+      return {
+        opened: 0,
+        skipped: 1,
+        failures: 0,
+        warningMessage:
+          "This tab was already restored. Its stale snooze has been cleaned up."
+      };
+    } catch (error) {
+      await scheduleSnoozeRecoveryAlarm();
+      return {
+        opened: 0,
+        skipped: 1,
+        failures: 0,
+        warningMessage:
+          "This tab was already restored. Its stale snooze is still being cleaned up."
+      };
+    }
+  }
 
   const target = VALID_RESTORE_TARGETS.has(message.target)
     ? message.target
     : state.settings.restoreTarget;
-  const result = await restoreRecords([snooze.tab], target, message.windowId);
+  snooze.status = "restoring";
+  snooze.restoreStartedAt = Date.now();
+  snooze.restoredAt = null;
+  snooze.lastError = "";
+  await saveState(state);
+
+  let result;
+  try {
+    result = await restoreRecords([snooze.tab], target, message.windowId);
+  } catch (error) {
+    snooze.status = "scheduled";
+    snooze.restoreStartedAt = null;
+    snooze.lastAttemptAt = Date.now();
+    snooze.lastError = safeErrorMessage(error);
+    snooze.attempts += 1;
+    try {
+      await saveState(state);
+      await scheduleNextSnoozeAlarm(state);
+    } catch (saveError) {
+      await scheduleSnoozeRecoveryAlarm();
+    }
+    throw error;
+  }
 
   if (!result.opened && !result.skipped) {
+    snooze.status = "scheduled";
+    snooze.restoreStartedAt = null;
     snooze.lastAttemptAt = Date.now();
     snooze.lastError = result.firstError || "The browser could not restore this tab.";
     snooze.attempts += 1;
-    await saveState(state);
-    throw new Error(snooze.lastError);
+    const restoreError = snooze.lastError;
+    try {
+      await saveState(state);
+      await scheduleNextSnoozeAlarm(state);
+    } catch (saveError) {
+      console.error("Tab Garden could not save a failed restore attempt.", saveError);
+      await scheduleSnoozeRecoveryAlarm();
+      throw new Error(
+        `${restoreError} The retry state could not be saved, so recovery is scheduled.`
+      );
+    }
+    throw new Error(restoreError);
   }
 
-  state.snoozes = state.snoozes.filter((item) => item.id !== snooze.id);
+  snooze.status = "restored";
+  snooze.restoredAt = Date.now();
+  snooze.lastAttemptAt = snooze.restoredAt;
   if (result.opened) {
     bumpStatistics(state, { tabsRestored: result.opened });
   }
@@ -859,6 +980,18 @@ async function restoreSnooze(message) {
     detail: "Restored a snoozed tab early",
     count: result.opened
   });
+  try {
+    await saveState(state);
+  } catch (error) {
+    console.error("Tab Garden could not confirm snooze restoration.", error);
+    await scheduleSnoozeRecoveryAlarm();
+    return addResultWarning(
+      result,
+      "The tab opened, but cleanup could not be confirmed. Check this snooze before restoring again."
+    );
+  }
+
+  state.snoozes = state.snoozes.filter((item) => item.id !== snooze.id);
   try {
     await saveState(state);
     await scheduleNextSnoozeAlarm(state);
@@ -1001,7 +1134,10 @@ extensionApi.runtime.onStartup.addListener(() => {
 });
 
 extensionApi.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== NEXT_SNOOZE_ALARM) {
+  if (
+    alarm.name !== NEXT_SNOOZE_ALARM &&
+    alarm.name !== SNOOZE_RECOVERY_ALARM
+  ) {
     return;
   }
   void queueOperation(processDueSnoozes).catch(async (error) => {

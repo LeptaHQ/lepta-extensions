@@ -117,6 +117,73 @@ export const extensions = Object.freeze([
         reason: "Keeps your site and surface preferences locally in Chrome."
       }
     ]
+  },
+  {
+    id: "tab-garden",
+    name: "Tab Garden",
+    version: "1.0.0",
+    category: "Tab management",
+    status: "Available",
+    accent: "#aa83ff",
+    accentRgb: "170 131 255",
+    tagline: "Give every tab a place to rest.",
+    description:
+      "Save whole windows, snooze tabs until they matter, group open work by domain, and restore calm sessions without sending browsing data anywhere.",
+    icon: "./assets/tab-garden-logo.svg",
+    preview: "./assets/tab-garden-options.png",
+    blockedPreview: "./assets/tab-garden-library.png",
+    previewLabel: "Tab Garden dashboard",
+    previewAlt: "Tab Garden dashboard with a saved session and snoozed tab",
+    blockedPreviewAlt:
+      "Tab Garden library with a saved session and recent snooze activity",
+    showcase: {
+      eyebrow: "Your tabs, intentionally tended",
+      title: "Set work aside without losing your place.",
+      description:
+        "Name and save an entire window, snooze a tab for later, or group the current window by domain. Everything remains restorable and local."
+    },
+    trustDescription:
+      "Tab Garden stores only the minimum tab details needed to restore your sessions. It has no accounts, analytics, remote favicons, or network service.",
+    detailUrl: "./detail.html?id=tab-garden",
+    badges: ["Manifest V3", "Local sessions", "Restart-safe snoozes"],
+    features: [
+      {
+        title: "Save before you close",
+        description:
+          "Archive a window only after its restorable tabs are safely stored, while pinned and restricted tabs stay open."
+      },
+      {
+        title: "Snooze that survives",
+        description:
+          "Bring tabs back in 15 minutes, an hour, tomorrow, or next week—even after restarting Chrome."
+      },
+      {
+        title: "Restore without duplicates",
+        description:
+          "Return a whole session or one tab into a current or new window without reopening URLs already there."
+      }
+    ],
+    permissions: [
+      {
+        name: "Tabs and tab groups",
+        reason:
+          "Reads the minimum tab details needed to save, group, close, and restore your sessions."
+      },
+      {
+        name: "Storage",
+        reason:
+          "Keeps saved sessions, snoozed tabs, preferences, and activity locally in Chrome."
+      },
+      {
+        name: "Alarms",
+        reason: "Reopens snoozed tabs at the time you selected."
+      },
+      {
+        name: "Optional local file access",
+        reason:
+          "Restores file:// tabs only when you explicitly enable Chrome’s file-access switch."
+      }
+    ]
   }
 ]);
 

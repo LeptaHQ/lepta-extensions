@@ -13,6 +13,10 @@ const EXTENSION_CONFIG = {
   "quiet-feed": {
     localPath: resolve(REPOSITORY_ROOT, "extensions", "quiet-feed"),
     chromeWebStoreUrl: process.env.QUIET_FEED_STORE_URL ?? null
+  },
+  "tab-garden": {
+    localPath: resolve(REPOSITORY_ROOT, "extensions", "tab-garden"),
+    chromeWebStoreUrl: process.env.TAB_GARDEN_STORE_URL ?? null
   }
 };
 const PORT = Number(process.env.PORT ?? 4173);

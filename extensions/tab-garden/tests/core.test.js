@@ -171,6 +171,8 @@ test("creates snoozes and finds the earliest due item", () => {
   addSnooze(state, second);
 
   assert.equal(getNextSnoozeDueAt(state), 3_000);
+  second.status = "attention";
+  assert.equal(getNextSnoozeDueAt(state), 5_000);
   assert.equal(state.snoozes[0].id, second.id);
   assert.throws(
     () => createSnooze({ tab, dueAt: 1_000, now: 1_000 }),
@@ -202,7 +204,7 @@ test("migrates legacy archives and snoozed tabs while repairing partial settings
     stats: { tabsRestored: 4 }
   });
 
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
   assert.equal(state.sessions[0].name, "Old garden");
   assert.equal(state.sessions[0].source, "archive");
   assert.equal(state.snoozes[0].dueAt, 2_000);

@@ -7,6 +7,7 @@ Source for the extension catalog at `extensions.lepta.app` and the browser exten
 ```text
 extensions/
   quiet-feed/        Quiet Feed browser extension
+  tab-garden/        Tab Garden browser extension
   touch-grass/       Touch Grass browser extension
 store/               Lepta Extensions storefront
 scripts/             Repository-level tooling

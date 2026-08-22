@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Tab Garden">
+  <defs>
+    <linearGradient id="bg" x1="18" y1="10" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#211b35"/>
+      <stop offset="1" stop-color="#0f0c18"/>
+    </linearGradient>
+    <linearGradient id="tab" x1="35" y1="33" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c0adff"/>
+      <stop offset="1" stop-color="#9170ef"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bg)"/>
+  <rect x="25" y="25" width="69" height="54" rx="13" fill="#554475"/>
+  <rect x="34" y="35" width="72" height="59" rx="14" fill="url(#tab)"/>
+  <rect x="42" y="44" width="56" height="42" rx="9" fill="#171222"/>
+  <path d="M67 88V58" stroke="#8ed49e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M65 66C49 65 43 55 44 47c14-1 24 6 23 19Z" fill="#8ed49e"/>
+  <path d="M69 59c1-16 11-23 22-22 1 13-7 22-22 22Z" fill="#a9e2b5"/>
+  <circle cx="92" cy="48" r="3" fill="#f8f5ff"/>
+</svg>

@@ -1,5 +1,5 @@
 export const STATE_KEY = "tabGardenState";
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 export const MAX_SESSIONS = 100;
 export const MAX_SNOOZES = 250;
 export const MAX_TABS_PER_SESSION = 300;
@@ -18,6 +18,12 @@ export const DAY_MS = 24 * HOUR_MS;
 const RESTORABLE_PROTOCOLS = new Set(["http:", "https:", "file:"]);
 const RESTORE_TARGETS = new Set(["current", "new"]);
 const SESSION_SOURCES = new Set(["saved", "archive"]);
+const SNOOZE_STATUSES = new Set([
+  "scheduled",
+  "restoring",
+  "restored",
+  "attention"
+]);
 const HISTORY_TYPES = new Set([
   "saved",
   "archived",
@@ -339,6 +345,9 @@ export function createSnooze({ tab, dueAt, now = Date.now() }) {
     tab: toStoredTab(tab, { now: snoozedAt }),
     snoozedAt,
     dueAt,
+    status: "scheduled",
+    restoreStartedAt: null,
+    restoredAt: null,
     attempts: 0,
     lastAttemptAt: null,
     lastError: ""
@@ -356,6 +365,22 @@ function sanitizeSnooze(rawSnooze, index, now) {
     return null;
   }
 
+  let status = SNOOZE_STATUSES.has(rawSnooze?.status)
+    ? rawSnooze.status
+    : "scheduled";
+  const restoreStartedAt = isValidTimestamp(rawSnooze?.restoreStartedAt)
+    ? rawSnooze.restoreStartedAt
+    : null;
+  const restoredAt = isValidTimestamp(rawSnooze?.restoredAt)
+    ? rawSnooze.restoredAt
+    : null;
+  if (
+    (status === "restoring" && !restoreStartedAt) ||
+    (status === "restored" && !restoredAt)
+  ) {
+    status = "attention";
+  }
+
   return {
     id:
       cleanString(rawSnooze?.id, 120) ||
@@ -363,6 +388,9 @@ function sanitizeSnooze(rawSnooze, index, now) {
     tab,
     snoozedAt: cleanTimestamp(rawSnooze?.snoozedAt, tab.savedAt),
     dueAt,
+    status,
+    restoreStartedAt,
+    restoredAt,
     attempts: cleanCount(rawSnooze?.attempts),
     lastAttemptAt: isValidTimestamp(rawSnooze?.lastAttemptAt)
       ? rawSnooze.lastAttemptAt
@@ -597,7 +625,10 @@ export function addSnooze(state, snooze) {
 
 export function getNextSnoozeDueAt(state) {
   return state?.snoozes?.reduce(
-    (earliest, snooze) => Math.min(earliest, snooze.dueAt),
+    (earliest, snooze) =>
+      snooze.status === "scheduled"
+        ? Math.min(earliest, snooze.dueAt)
+        : earliest,
     Number.POSITIVE_INFINITY
   );
 }

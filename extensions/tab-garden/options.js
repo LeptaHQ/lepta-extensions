@@ -211,8 +211,20 @@ function createSnoozeCard(snooze) {
 
   const actions = document.createElement("div");
   actions.className = "snooze-actions";
+  const restore = createButton(
+    snooze.status === "restored"
+      ? "Cleaning up"
+      : snooze.status === "restoring"
+        ? "Restoring…"
+        : "Restore now",
+    "button leaf",
+    "restore-snooze"
+  );
+  if (snooze.status === "restored" || snooze.status === "restoring") {
+    restore.disabled = true;
+  }
   actions.append(
-    createButton("Restore now", "button leaf", "restore-snooze"),
+    restore,
     createButton("Cancel", "button ghost", "delete-snooze")
   );
 
@@ -468,7 +480,9 @@ function render() {
 
 function describeRestore(response) {
   if (!response.opened && response.skipped && !response.failures) {
-    return "Those tabs are already open in the current window.";
+    return `Those tabs are already open in the current window.${
+      response.warningMessage ? ` ${response.warningMessage}` : ""
+    }`;
   }
   if (!response.opened && response.failures) {
     throw new Error(response.firstError || "The browser could not restore those tabs.");
