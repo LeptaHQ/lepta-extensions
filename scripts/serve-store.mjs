@@ -4,7 +4,12 @@ import { createServer } from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TOUCH_GRASS_ROOT = resolve(
+  REPOSITORY_ROOT,
+  "extensions",
+  "touch-grass"
+);
 const PORT = Number(process.env.PORT ?? 4173);
 const PUBLIC_DOMAIN = "extensions.lepta.app";
 
@@ -44,8 +49,10 @@ async function serveFile(request, response, pathname) {
   const requestedPath = pathname.endsWith("/")
     ? `${pathname}index.html`
     : pathname;
-  const filePath = resolve(ROOT, `.${requestedPath}`);
-  const insideRoot = filePath === ROOT || filePath.startsWith(`${ROOT}${sep}`);
+  const filePath = resolve(REPOSITORY_ROOT, `.${requestedPath}`);
+  const insideRoot =
+    filePath === REPOSITORY_ROOT ||
+    filePath.startsWith(`${REPOSITORY_ROOT}${sep}`);
 
   if (!insideRoot) {
     sendJson(response, 403, { error: "Forbidden" });
@@ -115,7 +122,7 @@ const server = createServer(async (request, response) => {
       publicDomain: PUBLIC_DOMAIN,
       extensions: {
         "touch-grass": {
-          localPath: ROOT,
+          localPath: TOUCH_GRASS_ROOT,
           chromeWebStoreUrl: process.env.TOUCH_GRASS_STORE_URL ?? null
         }
       }

@@ -1,39 +1,32 @@
-# Touch Grass
+# Lepta Extensions
 
-Touch Grass is a dependency-free Manifest V3 browser extension that replaces distracting websites with a deliberate pause and a message you chose.
+Source for the extension catalog at `extensions.lepta.app` and the browser extensions published through it.
 
-## Features
+## Repository structure
 
-- Blocks a domain and all of its subdomains with browser-native dynamic rules.
-- Blocks a site for any number of days, then allows it automatically.
-- Gives every site its own preset or custom message.
-- Adds the current tab in two clicks from the toolbar popup.
-- Includes a full site manager with search, edit, enable, and remove controls.
-- Can pause all rules for 15 minutes, one hour, or until tomorrow.
-- Stores everything locally in the browser.
+```text
+extensions/
+  touch-grass/       Touch Grass browser extension
+store/               Lepta Extensions storefront
+scripts/             Repository-level tooling
+```
 
-## Install locally
+Every extension is self-contained under `extensions/<slug>/`, including its manifest, runtime files, assets, and tests.
 
-1. Run `npm run icons` if the PNG icons are missing.
-2. Open `chrome://extensions` in Chrome, Edge, Brave, Arc, or another Chromium browser.
-3. Enable **Developer mode**.
-4. Choose **Load unpacked** and select this folder.
-
-The extension opens its manager after first install. Pin **Touch Grass** to the toolbar for quick access.
-
-## Open the local extension store
+## Open the local store
 
 ```sh
 npm run store
 ```
 
-Then open [http://localhost:4173](http://localhost:4173). The local **Add to Browser** flow gives you the exact unpacked-extension path and installation steps. The storefront is ready to deploy at `extensions.lepta.app`; once Touch Grass has a Chrome Web Store URL, the same button can route there.
+Then open [http://localhost:4173](http://localhost:4173). The local **Add to Browser** flow points Chrome to the correct extension subdirectory.
 
 ## Development
 
 ```sh
 npm test
 npm run check
+npm run icons:touch-grass
 ```
 
-There is no build step or runtime dependency. After changing a file, use **Reload** on the browser's extensions page.
+The storefront is dependency-free and ready to deploy from `store/` to Cloudflare Pages with the custom domain `extensions.lepta.app`.

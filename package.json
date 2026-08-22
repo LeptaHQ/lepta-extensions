@@ -1,13 +1,14 @@
 {
-  "name": "touch-grass-site-blocker",
+  "name": "lepta-extensions",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A timed website blocker that helps you get offline and touch grass.",
+  "description": "The Lepta Extensions catalog and its browser extensions.",
   "scripts": {
-    "check": "node --check background.js && node --check blocked.js && node --check options.js && node --check popup.js && node --check lib/core.js && node --check lib/store.js && node --check scripts/generate-icons.mjs && node --check scripts/serve-store.mjs && node --check store/catalog.js && node --check store/detail.js && node --check store/index.js && node --check store/install.js && node --check tests/background.test.js && node --check tests/core.test.js",
-    "icons": "node scripts/generate-icons.mjs",
+    "check": "node --check scripts/serve-store.mjs && node --check store/catalog.js && node --check store/detail.js && node --check store/index.js && node --check store/install.js && node --check extensions/touch-grass/background.js && node --check extensions/touch-grass/blocked.js && node --check extensions/touch-grass/options.js && node --check extensions/touch-grass/popup.js && node --check extensions/touch-grass/lib/core.js && node --check extensions/touch-grass/lib/store.js && node --check extensions/touch-grass/scripts/generate-icons.mjs && node --check extensions/touch-grass/tests/background.test.js && node --check extensions/touch-grass/tests/core.test.js",
+    "icons": "npm run icons:touch-grass",
+    "icons:touch-grass": "node extensions/touch-grass/scripts/generate-icons.mjs",
     "store": "node scripts/serve-store.mjs",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test extensions/touch-grass/tests/*.test.js"
   }
 }
