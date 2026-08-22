@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quick Capture</title>
+    <link rel="stylesheet" href="styles/shared.css">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="logo-lockup">
+          <img src="assets/logo.svg" alt="">
+          <div>
+            <strong>Quick Capture</strong>
+            <span>Local inbox, zero friction</span>
+          </div>
+        </div>
+        <button
+          class="icon-button"
+          id="open-inbox"
+          type="button"
+          title="Open inbox (Alt+Shift+I)"
+          aria-label="Open inbox"
+        >&#9776;</button>
+      </header>
+
+      <div class="notice notice--error" id="pending-error" hidden>
+        <p id="pending-error-message"></p>
+        <button
+          class="button button--ghost button--small"
+          id="dismiss-error"
+          type="button"
+        >Dismiss</button>
+      </div>
+
+      <div class="notice notice--warning" id="storage-warning" hidden>
+        <p id="storage-warning-message"></p>
+      </div>
+
+      <form class="capture-form" id="capture-form">
+        <label class="field" for="note">
+          <span>What is on your mind?</span>
+          <textarea
+            id="note"
+            rows="5"
+            maxlength="100000"
+            placeholder="Type a thought, task, quote, or reminder..."
+            aria-describedby="capture-hint"
+          ></textarea>
+        </label>
+        <label class="field" for="tags">
+          <span>Tags <small>optional, comma separated</small></span>
+          <input
+            id="tags"
+            type="text"
+            maxlength="680"
+            autocomplete="off"
+            placeholder="work, research"
+          >
+        </label>
+        <div class="capture-submit">
+          <span id="capture-hint"><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd></span>
+          <button class="button button--primary" id="save-note" type="submit">
+            Save note
+          </button>
+        </div>
+      </form>
+
+      <section class="context-section" aria-labelledby="context-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">From this tab</p>
+            <h2 id="context-heading">Capture in one click</h2>
+          </div>
+          <span id="context-loading">Checking tab...</span>
+        </div>
+        <div class="context-actions">
+          <button class="context-button" id="capture-page" type="button" disabled>
+            <span class="context-icon" aria-hidden="true">P</span>
+            <span>
+              <strong>Page</strong>
+              <small id="page-label">Loading title</small>
+            </span>
+          </button>
+          <button
+            class="context-button"
+            id="capture-selection"
+            type="button"
+            disabled
+          >
+            <span class="context-icon" aria-hidden="true">S</span>
+            <span>
+              <strong>Selection</strong>
+              <small id="selection-label">Nothing selected</small>
+            </span>
+          </button>
+          <button class="context-button" id="capture-link" type="button" disabled>
+            <span class="context-icon" aria-hidden="true">L</span>
+            <span>
+              <strong>Link</strong>
+              <small id="link-label">Focus a link first</small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <footer class="popup-footer">
+        <span>Private by design</span>
+        <span>Saved only on this device</span>
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

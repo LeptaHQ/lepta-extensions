@@ -1,0 +1,131 @@
+body {
+  width: 390px;
+  min-height: 520px;
+}
+
+.popup-shell {
+  display: grid;
+  gap: 15px;
+  padding: 16px;
+}
+
+.popup-header,
+.capture-submit,
+.section-heading,
+.popup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.capture-form {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  padding: 14px;
+  background:
+    linear-gradient(145deg, rgb(40 215 192 / 7%), transparent 58%),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+
+#note {
+  min-height: 118px;
+  background: var(--bg-elevated);
+  font-size: 15px;
+}
+
+.capture-submit {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.context-section {
+  display: grid;
+  gap: 10px;
+}
+
+.section-heading h2 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+#context-loading {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.context-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.context-button {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.context-button:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--surface-strong);
+}
+
+.context-button > span:last-child {
+  min-width: 0;
+}
+
+.context-button strong,
+.context-button small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-button strong {
+  font-size: 12px;
+}
+
+.context-button small {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.context-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.popup-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.notice {
+  font-size: 11px;
+}
+
+@media (max-width: 410px) {
+  body {
+    width: 100vw;
+  }
+}
