@@ -1,0 +1,284 @@
+html {
+  width: 410px;
+}
+
+body {
+  min-height: 590px;
+  background:
+    radial-gradient(circle at 92% -8%, rgba(172, 145, 255, 0.2), transparent 34%),
+    radial-gradient(circle at -8% 72%, rgba(142, 212, 158, 0.11), transparent 30%),
+    var(--background);
+}
+
+.popup-shell {
+  display: grid;
+  gap: 13px;
+  padding: 17px;
+}
+
+.popup-header,
+.section-heading,
+.save-actions,
+.tool-card,
+.local-badge {
+  display: flex;
+  align-items: center;
+}
+
+.popup-header,
+.section-heading {
+  justify-content: space-between;
+}
+
+.local-badge {
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 10px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.local-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--leaf);
+  box-shadow: 0 0 0 4px var(--leaf-soft);
+}
+
+.window-card,
+.action-card,
+.snooze-card {
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: rgba(255, 255, 255, 0.038);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.2);
+}
+
+.window-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 15px;
+  align-items: end;
+  padding: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, var(--violet-soft), transparent 42%),
+    rgba(255, 255, 255, 0.04);
+}
+
+.window-copy h1 {
+  max-width: 245px;
+  margin: 7px 0 0;
+  font-size: 21px;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.window-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.window-stats div {
+  display: grid;
+  min-width: 62px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 9px 10px;
+  background: rgba(12, 10, 19, 0.48);
+}
+
+.window-stats strong {
+  color: var(--violet);
+  font-size: 22px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.window-stats span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.action-card,
+.snooze-card {
+  padding: 16px;
+}
+
+.section-heading {
+  gap: 14px;
+}
+
+.section-heading h2 {
+  margin: 5px 0 0;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+
+.section-heading > span {
+  max-width: 145px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.save-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.save-form label {
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.save-form input {
+  min-height: 42px;
+  font-size: 12px;
+}
+
+.save-actions {
+  gap: 7px;
+}
+
+.save-actions .button {
+  min-height: 39px;
+  flex: 1;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.support-copy,
+.unsupported-note,
+.status-line {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.support-copy {
+  margin: 10px 1px 0;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tool-card {
+  min-width: 0;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.036);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.tool-card:not(:disabled):hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.065);
+  transform: translateY(-1px);
+}
+
+.tool-card > span:last-child {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.tool-card strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-card small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-mark {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.tool-mark.violet {
+  color: var(--violet);
+  background: var(--violet-soft);
+}
+
+.tool-mark.leaf {
+  color: var(--leaf);
+  background: var(--leaf-soft);
+}
+
+.snooze-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.snooze-options button {
+  min-height: 35px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--muted-strong);
+  background: rgba(255, 255, 255, 0.038);
+  font-size: 10px;
+  font-weight: 730;
+}
+
+.snooze-options button:not(:disabled):hover {
+  color: var(--ink);
+  border-color: rgba(142, 212, 158, 0.34);
+  background: var(--leaf-soft);
+}
+
+.unsupported-note {
+  border-radius: 11px;
+  margin: 11px 0 0;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.status-line {
+  min-height: 15px;
+  margin: -2px 2px 0;
+  text-align: center;
+}
+
+.toast {
+  right: 13px;
+  bottom: 13px;
+  max-width: calc(100vw - 26px);
+}
