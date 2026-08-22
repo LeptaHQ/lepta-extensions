@@ -91,8 +91,7 @@ export function mutateState(mutator) {
 }
 
 export async function initializeStore() {
-  const retention = await runRetention();
-  return retention.state;
+  return queueMutation(() => loadState({ repair: true }));
 }
 
 export function createStoredItem(

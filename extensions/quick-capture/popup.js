@@ -1,8 +1,16 @@
 import { getSafeUrl } from "./lib/core.js";
 import {
+  chooseBestFrameContext,
+  readTabFrameContexts
+} from "./lib/context.js";
+import {
   extensionApi,
   sendBackgroundRequest
 } from "./lib/store.js";
+import {
+  clearValueIfUnchanged,
+  createSingleFlight
+} from "./lib/ui.js";
 
 const elements = {
   form: document.querySelector("#capture-form"),
@@ -32,13 +40,16 @@ let pageContext = {
   before: "",
   after: "",
   linkUrl: "",
-  linkText: ""
+  linkText: "",
+  contextTitle: "",
+  contextUrl: ""
 };
 let settings = {
   postCapture: "stay",
   theme: "system",
   defaultTags: []
 };
+const runNoteSubmission = createSingleFlight();
 
 function setStatus(message, kind = "") {
   elements.status.textContent = message;
@@ -88,47 +99,6 @@ async function loadState() {
   }
 }
 
-function collectDocumentContext() {
-  const selection = globalThis.getSelection?.();
-  const selectionText = selection?.toString().trim() || "";
-  let before = "";
-  let after = "";
-
-  if (selectionText && selection.rangeCount) {
-    const range = selection.getRangeAt(0);
-    const container =
-      range.commonAncestorContainer.nodeType === Node.TEXT_NODE
-        ? range.commonAncestorContainer.parentElement
-        : range.commonAncestorContainer;
-    const surroundingText = container?.textContent || "";
-    const index = surroundingText.indexOf(selectionText);
-    if (index >= 0) {
-      before = surroundingText.slice(Math.max(0, index - 240), index);
-      after = surroundingText.slice(
-        index + selectionText.length,
-        index + selectionText.length + 240
-      );
-    }
-  }
-
-  const activeElement =
-    document.activeElement instanceof Element ? document.activeElement : null;
-  const selectionElement =
-    selection?.anchorNode?.nodeType === Node.ELEMENT_NODE
-      ? selection.anchorNode
-      : selection?.anchorNode?.parentElement;
-  const anchor =
-    activeElement?.closest("a[href]") || selectionElement?.closest?.("a[href]");
-
-  return {
-    selection: selectionText,
-    before,
-    after,
-    linkUrl: anchor?.href || "",
-    linkText: anchor?.textContent?.trim() || ""
-  };
-}
-
 async function loadPageContext() {
   try {
     const [tab] = await extensionApi.tabs.query({
@@ -137,19 +107,20 @@ async function loadPageContext() {
     });
     pageContext.title = String(tab?.title || "").trim();
     pageContext.url = getSafeUrl(tab?.url);
-
-    try {
-      const [{ result }] = await extensionApi.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: collectDocumentContext
-      });
+    const bestFrameContext = chooseBestFrameContext(
+      await readTabFrameContexts(extensionApi.scripting, tab.id)
+    );
+    if (bestFrameContext) {
       pageContext = {
         ...pageContext,
-        ...result,
-        linkUrl: getSafeUrl(result?.linkUrl)
+        selection: bestFrameContext.selection,
+        before: bestFrameContext.before,
+        after: bestFrameContext.after,
+        linkUrl: bestFrameContext.linkUrl,
+        linkText: bestFrameContext.linkText,
+        contextTitle: bestFrameContext.frameTitle || pageContext.title,
+        contextUrl: bestFrameContext.frameUrl || pageContext.url
       };
-    } catch {
-      // Restricted browser pages can still provide their tab title and safe URL.
     }
 
     elements.capturePage.disabled = !pageContext.url;
@@ -190,9 +161,19 @@ async function saveItem(item, button) {
   }
 }
 
-function finishCapture() {
-  elements.note.value = "";
-  elements.tags.value = "";
+function finishCapture({ noteValue, tagsValue } = {}) {
+  if (noteValue !== undefined) {
+    clearValueIfUnchanged(elements.note, noteValue);
+  }
+  if (tagsValue !== undefined) {
+    clearValueIfUnchanged(elements.tags, tagsValue);
+  }
+
+  if (elements.note.value || elements.tags.value) {
+    setStatus("Saved. Your newer draft is still here.", "success");
+    elements.note.focus();
+    return;
+  }
 
   if (settings.postCapture === "open-inbox") {
     void sendBackgroundRequest("OPEN_INBOX").finally(() => window.close());
@@ -205,53 +186,59 @@ function finishCapture() {
 
 elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const text = elements.note.value.trim();
+  const noteValue = elements.note.value;
+  const tagsValue = elements.tags.value;
+  const text = noteValue.trim();
   if (!text) {
     setStatus("Write something before saving.", "error");
     elements.note.focus();
     return;
   }
 
-  const saved = await saveItem(
-    {
-      type: "note",
-      text,
-      tags: elements.tags.value
-    },
-    elements.saveNote
+  const submission = await runNoteSubmission(() =>
+    saveItem(
+      {
+        type: "note",
+        text,
+        tags: tagsValue
+      },
+      elements.saveNote
+    )
   );
-  if (saved) {
-    finishCapture();
+  if (submission.accepted && submission.value) {
+    finishCapture({ noteValue, tagsValue });
   }
 });
 
 elements.capturePage.addEventListener("click", async () => {
+  const tagsValue = elements.tags.value;
   const saved = await saveItem(
     {
       type: "page",
       text: pageContext.title || pageContext.url,
       title: pageContext.title,
       url: pageContext.url,
-      tags: elements.tags.value
+      tags: tagsValue
     },
     elements.capturePage
   );
   if (saved) {
-    finishCapture();
+    finishCapture({ tagsValue });
   }
 });
 
 elements.captureSelection.addEventListener("click", async () => {
+  const tagsValue = elements.tags.value;
   const saved = await saveItem(
     {
       type: "selection",
       text: pageContext.selection,
-      title: pageContext.title,
-      url: pageContext.url,
-      tags: elements.tags.value,
+      title: pageContext.contextTitle || pageContext.title,
+      url: pageContext.contextUrl || pageContext.url,
+      tags: tagsValue,
       selectionContext: {
-        pageTitle: pageContext.title,
-        pageUrl: pageContext.url,
+        pageTitle: pageContext.contextTitle || pageContext.title,
+        pageUrl: pageContext.contextUrl || pageContext.url,
         before: pageContext.before,
         after: pageContext.after
       }
@@ -259,27 +246,29 @@ elements.captureSelection.addEventListener("click", async () => {
     elements.captureSelection
   );
   if (saved) {
-    finishCapture();
+    finishCapture({ tagsValue });
   }
 });
 
 elements.captureLink.addEventListener("click", async () => {
+  const tagsValue = elements.tags.value;
   const saved = await saveItem(
     {
       type: "link",
       text: pageContext.linkText || pageContext.linkUrl,
-      title: pageContext.linkText || pageContext.title,
+      title:
+        pageContext.linkText || pageContext.contextTitle || pageContext.title,
       url: pageContext.linkUrl,
-      tags: elements.tags.value,
+      tags: tagsValue,
       selectionContext: {
-        pageTitle: pageContext.title,
-        pageUrl: pageContext.url
+        pageTitle: pageContext.contextTitle || pageContext.title,
+        pageUrl: pageContext.contextUrl || pageContext.url
       }
     },
     elements.captureLink
   );
   if (saved) {
-    finishCapture();
+    finishCapture({ tagsValue });
   }
 });
 

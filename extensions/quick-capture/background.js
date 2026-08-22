@@ -21,6 +21,10 @@ import {
   updateStoredItem,
   updateStoredSettings
 } from "./lib/store.js";
+import {
+  ensureRetentionAlarm,
+  handleRetentionAlarm
+} from "./lib/runtime.js";
 
 const MENU_IDS = Object.freeze({
   selection: "quick-capture-selection",
@@ -28,7 +32,6 @@ const MENU_IDS = Object.freeze({
   page: "quick-capture-page",
   inbox: "quick-capture-inbox"
 });
-const RETENTION_ALARM = "quick-capture-retention";
 let badgeQueue = Promise.resolve();
 
 function getErrorMessage(error) {
@@ -271,6 +274,7 @@ async function handleMessage(message) {
     }
     case "UPDATE_SETTINGS": {
       const mutation = await updateStoredSettings(message.settings);
+      await ensureRetentionAlarm(extensionApi.alarms, { rebuild: true });
       return withStorageInfo(mutation.state, mutation.result);
     }
     case "IMPORT_DATA": {
@@ -294,11 +298,17 @@ async function handleMessage(message) {
   }
 }
 
-async function initializeBackground({ rebuildMenus = false } = {}) {
+async function initializeBackground({
+  rebuildMenus = false,
+  rebuildRetentionAlarm = false,
+  runRetentionNow = false
+} = {}) {
   await initializeStore();
-  extensionApi.alarms.create(RETENTION_ALARM, {
-    delayInMinutes: 5,
-    periodInMinutes: 24 * 60
+  if (runRetentionNow) {
+    await runRetention();
+  }
+  await ensureRetentionAlarm(extensionApi.alarms, {
+    rebuild: rebuildRetentionAlarm
   });
   if (rebuildMenus) {
     await setupContextMenus();
@@ -307,7 +317,11 @@ async function initializeBackground({ rebuildMenus = false } = {}) {
 }
 
 extensionApi.runtime.onInstalled.addListener((details) => {
-  void initializeBackground({ rebuildMenus: true })
+  void initializeBackground({
+    rebuildMenus: true,
+    rebuildRetentionAlarm: true,
+    runRetentionNow: true
+  })
     .then(() => {
       if (details.reason === "install") {
         return openInbox();
@@ -318,7 +332,9 @@ extensionApi.runtime.onInstalled.addListener((details) => {
 });
 
 extensionApi.runtime.onStartup.addListener(() => {
-  void initializeBackground().catch((error) => exposeError(error, "startup"));
+  void initializeBackground({ runRetentionNow: true }).catch((error) =>
+    exposeError(error, "startup")
+  );
 });
 
 extensionApi.contextMenus.onClicked.addListener((info, tab) => {
@@ -328,11 +344,7 @@ extensionApi.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 extensionApi.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== RETENTION_ALARM) {
-    return;
-  }
-  void runRetention()
-    .then(() => syncBadge())
+  void handleRetentionAlarm(alarm, { runRetention, syncBadge })
     .catch((error) => exposeError(error, "retention"));
 });
 

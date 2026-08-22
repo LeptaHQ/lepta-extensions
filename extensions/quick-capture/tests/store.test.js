@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const stored = {};
+let setCalls = 0;
 const local = {
   QUOTA_BYTES: 10 * 1024 * 1024,
   async get(key) {
@@ -11,6 +12,7 @@ const local = {
     return structuredClone(stored);
   },
   async set(values) {
+    setCalls += 1;
     Object.assign(stored, structuredClone(values));
   },
   async getBytesInUse() {
@@ -28,6 +30,7 @@ const {
   createStoredItem,
   getStorageInfo,
   importStoredData,
+  initializeStore,
   loadState,
   updateStoredSettings
 } = await import("../lib/store.js?store-test");
@@ -42,6 +45,19 @@ test.beforeEach(async () => {
     delete stored[key];
   }
   await clearStoredItems("all");
+  setCalls = 0;
+});
+
+test("repeated store initialization repairs once without repeated saves", async () => {
+  for (const key of Object.keys(stored)) {
+    delete stored[key];
+  }
+  setCalls = 0;
+
+  await initializeStore();
+  assert.equal(setCalls, 1);
+  await initializeStore();
+  assert.equal(setCalls, 1);
 });
 
 test("serializes rapid context captures and stores exactly one duplicate event", async () => {

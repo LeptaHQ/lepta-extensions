@@ -35,7 +35,10 @@ fastest capture flow.
 ### Popup
 
 The note field receives focus immediately. Tab and selection data loads in the
-background without disabling typing.
+background without disabling typing. Eligible same-origin frames are probed,
+then one active selection or focused link is chosen deterministically. Repeated
+save shortcuts share a single in-flight request, and edits made while saving
+are preserved as the next draft.
 
 - `Ctrl`/`Cmd` + `Enter`: save the note.
 - `Alt` + `P`: capture the current page when available.
@@ -77,8 +80,9 @@ remains for a durable error record and cleanup. Existing captures can still be
 edited, archived, exported, or deleted near the limit.
 
 Auto-archive is off by default. When enabled, old unpinned captures move to the
-archive during startup, capture activity, settings updates, and a daily alarm.
-Nothing is deleted automatically.
+archive during browser startup, capture activity, settings updates, and one
+daily alarm. Worker restarts reuse the existing alarm instead of rescheduling
+it. Nothing is deleted automatically.
 
 ## JSON backups
 
@@ -133,6 +137,19 @@ Check JavaScript syntax:
 find extensions/quick-capture -name '*.js' -type f -print0 \
   | xargs -0 -n1 node --check
 ```
+
+Run the unpacked Chrome smoke probe with Chrome for Testing or Chromium:
+
+```sh
+CHROME_BIN="/path/to/Google Chrome for Testing" \
+  node extensions/quick-capture/scripts/smoke-chrome.mjs
+```
+
+The probe copies the extension to a temporary directory, adds a localhost-only
+host permission to that disposable copy, and verifies the real background
+worker, action popup, production all-frame context module, local storage, one
+daily alarm, and same-origin iframe selection/link capture through the Chrome
+DevTools Protocol.
 
 The icon generator uses only Node built-ins and writes RGBA PNG files at 16,
 32, 48, and 128 pixels.
