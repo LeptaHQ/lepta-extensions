@@ -39,6 +39,7 @@ node --test extensions/one-thing/tests/*.test.js
 node --check extensions/one-thing/background.js
 node --check extensions/one-thing/newtab.js
 node --check extensions/one-thing/options.js
+node --check extensions/one-thing/lib/actions.js
 node --check extensions/one-thing/lib/core.js
 node --check extensions/one-thing/lib/storage.js
 node --check extensions/one-thing/scripts/generate-icons.mjs

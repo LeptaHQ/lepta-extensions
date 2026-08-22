@@ -1,5 +1,5 @@
 export const STATE_KEY = "oneThingState";
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_WHY_LENGTH = 280;
 export const MAX_LINKS = 8;
@@ -320,47 +320,51 @@ function sanitizePriority(value, now) {
     undoUntil:
       completedAt === null ? null : finiteTimestamp(value?.undoUntil, completedAt),
     historyId:
-      completedAt === null ? null : cleanText(value?.historyId, 96) || null
+      completedAt === null ? null : cleanText(value?.historyId, 96) || null,
+    undoEvictedHistory:
+      completedAt === null
+        ? null
+        : sanitizeHistoryEntry(value?.undoEvictedHistory, "undo", now)
+  };
+}
+
+function sanitizeHistoryEntry(candidate, index, now) {
+  const title = cleanText(candidate?.title, MAX_TITLE_LENGTH);
+  const outcome = HISTORY_OUTCOMES.has(candidate?.outcome)
+    ? candidate.outcome
+    : null;
+  if (!title || !outcome) {
+    return null;
+  }
+
+  const endedAt = finiteTimestamp(candidate?.endedAt, now);
+  return {
+    id: stableStoredId(candidate?.id, `history-recovered-${index}-${endedAt}`),
+    priorityId: stableStoredId(
+      candidate?.priorityId,
+      `priority-recovered-${index}`
+    ),
+    title,
+    why: cleanText(candidate?.why, MAX_WHY_LENGTH),
+    deadline: DEADLINES.has(candidate?.deadline) ? candidate.deadline : "none",
+    startedAt: finiteTimestamp(candidate?.startedAt, endedAt),
+    endedAt,
+    outcome
   };
 }
 
 function sanitizeHistory(value, now) {
-  const history = [];
   const seenIds = new Set();
-  const candidates = Array.isArray(value)
-    ? value.slice(0, MAX_HISTORY * 4)
-    : [];
-
-  for (const [index, candidate] of candidates.entries()) {
-    const title = cleanText(candidate?.title, MAX_TITLE_LENGTH);
-    const outcome = HISTORY_OUTCOMES.has(candidate?.outcome)
-      ? candidate.outcome
-      : null;
-    if (!title || !outcome) {
-      continue;
-    }
-
-    const endedAt = finiteTimestamp(candidate?.endedAt, now);
-    const id = stableStoredId(candidate?.id, `history-recovered-${index}-${endedAt}`);
-    if (seenIds.has(id)) {
-      continue;
-    }
-    seenIds.add(id);
-
-    history.push({
-      id,
-      priorityId: stableStoredId(
-        candidate?.priorityId,
-        `priority-recovered-${index}`
-      ),
-      title,
-      why: cleanText(candidate?.why, MAX_WHY_LENGTH),
-      deadline: DEADLINES.has(candidate?.deadline) ? candidate.deadline : "none",
-      startedAt: finiteTimestamp(candidate?.startedAt, endedAt),
-      endedAt,
-      outcome
+  const history = (Array.isArray(value) ? value : [])
+    .slice(0, MAX_HISTORY * 4)
+    .map((candidate, index) => sanitizeHistoryEntry(candidate, index, now))
+    .filter((entry) => {
+      if (!entry || seenIds.has(entry.id)) {
+        return false;
+      }
+      seenIds.add(entry.id);
+      return true;
     });
-  }
 
   return history
     .sort((left, right) => right.endedAt - left.endedAt)
@@ -421,6 +425,18 @@ export function sanitizeState(value, now = Date.now()) {
     if (!completionEntry) {
       state.current.historyId = null;
       state.current.undoUntil = null;
+      state.current.undoEvictedHistory = null;
+    } else if (!canUndoCompletion(state, now)) {
+      state.current.historyId = null;
+      state.current.undoUntil = null;
+      state.current.undoEvictedHistory = null;
+    } else if (
+      state.current.undoEvictedHistory &&
+      state.history.some(
+        (entry) => entry.id === state.current.undoEvictedHistory.id
+      )
+    ) {
+      state.current.undoEvictedHistory = null;
     }
   }
 
@@ -453,7 +469,8 @@ function createPriority(input, now) {
     updatedAt: now,
     completedAt: null,
     undoUntil: null,
-    historyId: null
+    historyId: null,
+    undoEvictedHistory: null
   };
 }
 
@@ -471,10 +488,12 @@ function historyEntryFor(priority, outcome, now) {
 }
 
 function prependHistory(state, entry) {
-  state.history = [entry, ...state.history.filter((item) => item.id !== entry.id)].slice(
-    0,
-    MAX_HISTORY
-  );
+  const nextHistory = [
+    entry,
+    ...state.history.filter((item) => item.id !== entry.id)
+  ];
+  state.history = nextHistory.slice(0, MAX_HISTORY);
+  return nextHistory[MAX_HISTORY] ?? null;
 }
 
 function clearPriorityTimer(state) {
@@ -538,7 +557,7 @@ export function completePriority(stateValue, now = Date.now()) {
   state.current.updatedAt = now;
   state.current.undoUntil = now + UNDO_WINDOW_MS;
   state.current.historyId = entry.id;
-  prependHistory(state, entry);
+  state.current.undoEvictedHistory = prependHistory(state, entry);
   clearPriorityTimer(state);
   state.rollover.pending = null;
   return state;
@@ -560,10 +579,20 @@ export function undoCompletion(stateValue, now = Date.now()) {
   }
 
   const historyId = state.current.historyId;
+  const evictedHistory = state.current.undoEvictedHistory;
   state.history = state.history.filter((entry) => entry.id !== historyId);
+  if (
+    evictedHistory &&
+    !state.history.some((entry) => entry.id === evictedHistory.id)
+  ) {
+    state.history.push(evictedHistory);
+    state.history.sort((left, right) => right.endedAt - left.endedAt);
+    state.history = state.history.slice(0, MAX_HISTORY);
+  }
   state.current.completedAt = null;
   state.current.undoUntil = null;
   state.current.historyId = null;
+  state.current.undoEvictedHistory = null;
   state.current.updatedAt = now;
   return state;
 }
@@ -759,6 +788,7 @@ export function clearHistory(stateValue, now = Date.now()) {
   if (state.current?.completedAt) {
     state.current.historyId = null;
     state.current.undoUntil = null;
+    state.current.undoEvictedHistory = null;
   }
   return state;
 }
