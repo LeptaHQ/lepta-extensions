@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c0a13" />
+    <title>Tab Garden</title>
+    <link rel="stylesheet" href="styles/shared.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="brand">
+          <img src="assets/logo.svg" alt="" />
+          <span>tab garden</span>
+        </div>
+        <span class="local-badge"><i></i> Local only</span>
+      </header>
+
+      <section class="window-card" aria-labelledby="windowHeading">
+        <div class="window-copy">
+          <p class="eyebrow">Current window</p>
+          <h1 id="windowHeading">Make room without losing your place.</h1>
+        </div>
+        <div class="window-stats" aria-label="Current window summary">
+          <div>
+            <strong id="tabCount">—</strong>
+            <span>tabs</span>
+          </div>
+          <div>
+            <strong id="duplicateCount">—</strong>
+            <span>duplicates</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="action-card" aria-labelledby="saveHeading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Plant a session</p>
+            <h2 id="saveHeading">Save this window</h2>
+          </div>
+          <span id="libraryCount">0 saved</span>
+        </div>
+
+        <form id="saveForm" class="save-form">
+          <label for="sessionName">Session name</label>
+          <input
+            id="sessionName"
+            name="sessionName"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            required
+          />
+          <div class="save-actions">
+            <button class="button primary" id="saveButton" type="submit">
+              Save session
+            </button>
+            <button class="button secondary" id="archiveButton" type="button">
+              Archive window
+            </button>
+          </div>
+        </form>
+        <p class="support-copy" id="captureNote">
+          Browser pages are left open and excluded. Your active tab stays as a safety tab
+          when archiving.
+        </p>
+      </section>
+
+      <section class="quick-grid" aria-label="Window tools">
+        <button class="tool-card" id="groupButton" type="button">
+          <span class="tool-mark violet" aria-hidden="true">G</span>
+          <span>
+            <strong>Group by domain</strong>
+            <small>Organize valid, unpinned tabs</small>
+          </span>
+        </button>
+        <button class="tool-card" id="openGardenButton" type="button">
+          <span class="tool-mark leaf" aria-hidden="true">↗</span>
+          <span>
+            <strong>Open the garden</strong>
+            <small id="snoozeCount">0 tabs snoozed</small>
+          </span>
+        </button>
+      </section>
+
+      <section class="snooze-card" aria-labelledby="snoozeHeading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Set it aside</p>
+            <h2 id="snoozeHeading">Snooze this tab</h2>
+          </div>
+          <span id="currentDomain">Checking tab…</span>
+        </div>
+        <div class="snooze-options" id="snoozeOptions">
+          <button type="button" data-snooze="15-minutes">15 minutes</button>
+          <button type="button" data-snooze="1-hour">1 hour</button>
+          <button type="button" data-snooze="tomorrow">Tomorrow</button>
+          <button type="button" data-snooze="next-week">Next week</button>
+        </div>
+        <p class="unsupported-note hidden" id="unsupportedNote"></p>
+      </section>
+
+      <p class="status-line" id="statusLine" role="status" aria-live="polite">
+        Loading your garden…
+      </p>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
