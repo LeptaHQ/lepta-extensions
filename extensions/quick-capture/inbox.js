@@ -11,6 +11,10 @@ import {
   extensionApi,
   sendBackgroundRequest
 } from "./lib/store.js";
+import {
+  clearValueIfUnchanged,
+  createSingleFlight
+} from "./lib/ui.js";
 
 const PAGE_SIZE = 100;
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
@@ -91,6 +95,7 @@ let selectedIds = new Set();
 let visibleLimit = PAGE_SIZE;
 let editingItemId = "";
 let refreshTimer = 0;
+const runComposerSubmission = createSingleFlight();
 
 function setStatus(message, kind = "") {
   elements.pageStatus.textContent = message;
@@ -542,31 +547,52 @@ function renderList() {
 
 elements.composer.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const text = elements.composerText.value.trim();
+  const textValue = elements.composerText.value;
+  const tagsValue = elements.composerTags.value;
+  const text = textValue.trim();
   if (!text) {
     setStatus("Write something before saving.", "error");
     elements.composerText.focus();
     return;
   }
 
-  elements.composerSave.disabled = true;
   try {
-    const snapshot = await sendBackgroundRequest("CREATE_ITEM", {
-      item: {
-        type: "note",
-        text,
-        tags: elements.composerTags.value
+    const submission = await runComposerSubmission(async () => {
+      elements.composerSave.disabled = true;
+      try {
+        return await sendBackgroundRequest("CREATE_ITEM", {
+          item: {
+            type: "note",
+            text,
+            tags: tagsValue
+          }
+        });
+      } finally {
+        elements.composerSave.disabled = false;
       }
     });
-    elements.composerText.value = "";
-    elements.composerTags.value = "";
-    applySnapshot(snapshot);
-    setStatus("Note saved.", "success");
+    if (!submission.accepted) {
+      return;
+    }
+
+    const textCleared = clearValueIfUnchanged(
+      elements.composerText,
+      textValue
+    );
+    const tagsCleared = clearValueIfUnchanged(
+      elements.composerTags,
+      tagsValue
+    );
+    applySnapshot(submission.value);
+    setStatus(
+      textCleared && tagsCleared
+        ? "Note saved."
+        : "Note saved. Your newer draft is still here.",
+      "success"
+    );
     elements.composerText.focus();
   } catch (error) {
     setStatus(error.message, "error");
-  } finally {
-    elements.composerSave.disabled = false;
   }
 });
 
