@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 const CHROME =
   process.env.SINI_CHROME ??
   "/Users/cornelius/.copilot/session-state/da97d994-7872-4279-b390-22f488dfe6ae/files/chrome-for-testing/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
-const EXTENSION = resolve("extensions/sini");
+const EXTENSION = resolve(process.env.SINI_EXTENSION ?? "extensions/sini");
 const PLAYER_URL =
   "http://127.0.0.1:4180/scripts/fixtures/sini-player.html?siniFixture=1&id=demo";
 const API_ORIGIN = "http://127.0.0.1:8787";
@@ -63,6 +63,7 @@ class CdpConnection {
   constructor(url) {
     this.nextId = 1;
     this.pending = new Map();
+    this.listeners = new Map();
     this.socket = new WebSocket(url);
   }
 
@@ -78,6 +79,9 @@ class CdpConnection {
     this.socket.addEventListener("message", (event) => {
       const message = JSON.parse(event.data);
       if (!message.id) {
+        for (const listener of this.listeners.get(message.method) ?? []) {
+          listener(message.params);
+        }
         return;
       }
       const pending = this.pending.get(message.id);
@@ -107,6 +111,12 @@ class CdpConnection {
       this.pending.set(id, { resolve: resolveSend, reject: rejectSend });
       this.socket.send(JSON.stringify({ id, method, params }));
     });
+  }
+
+  on(method, listener) {
+    const listeners = this.listeners.get(method) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(method, listeners);
   }
 
   close() {
@@ -259,13 +269,39 @@ async function launchBrowser(label, displayName, withPlayer, initialUrl = null) 
     port,
     initialUrl ?? (withPlayer ? PLAYER_URL : "about:blank")
   );
+  const runtimeExceptions = [];
+  startupPage.connection.on(
+    "Runtime.exceptionThrown",
+    ({ exceptionDetails }) => {
+      runtimeExceptions.push(
+        exceptionDetails.exception?.description ?? exceptionDetails.text ?? ""
+      );
+    }
+  );
   if (withPlayer) {
-    await waitFor(
-      startupPage,
-      `document.querySelector("#player")?.readyState >= 2`,
-      `${label} seekable player`,
-      25_000
-    );
+    try {
+      await waitFor(
+        startupPage,
+        `document.querySelector("#player")?.readyState >= 2`,
+        `${label} seekable player`,
+        25_000
+      );
+    } catch (error) {
+      const playerState = await evaluate(
+        startupPage,
+        `(() => {
+          const video = document.querySelector("#player");
+          return {
+            readyState: video?.readyState,
+            networkState: video?.networkState,
+            duration: video?.duration,
+            currentSrc: video?.currentSrc,
+            error: video?.error?.message ?? null
+          };
+        })()`
+      );
+      throw new Error(`${error.message}; player: ${JSON.stringify(playerState)}`);
+    }
   }
   const { targetInfos } = await browser.send("Target.getTargets", {
     filter: [{}]
@@ -328,6 +364,7 @@ async function launchBrowser(label, displayName, withPlayer, initialUrl = null) 
     browser,
     chrome,
     log,
+    runtimeExceptions,
     player: withPlayer ? startupPage : null,
     startupPage,
     sidepanel
@@ -405,12 +442,67 @@ async function closeServiceWorker(client) {
   await client.browser.send("Target.closeTarget", { targetId: target.targetId });
 }
 
+async function setPlayOverride(client, mode) {
+  const installed = await evaluate(
+    client.sidepanel,
+    `(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true
+      });
+      if (!tab?.id) return false;
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: "ISOLATED",
+        func: (playMode) => {
+          const video = document.querySelector("#player");
+          if (!video) return false;
+          if (playMode) {
+            if (!globalThis.__siniSmokeOriginalPlay) {
+              globalThis.__siniSmokeOriginalPlay = video.play;
+            }
+            const originalPlay = globalThis.__siniSmokeOriginalPlay;
+            if (playMode === "pending") {
+              video.play = function (...args) {
+                const started = originalPlay.call(this, ...args);
+                void Promise.resolve(started).catch(() => {});
+                return new Promise(() => {});
+              };
+            } else if (playMode === "noop") {
+              video.play = () => Promise.resolve();
+            } else if (playMode === "delayed") {
+              video.play = function (...args) {
+                return new Promise((resolvePlay, rejectPlay) => {
+                  setTimeout(() => {
+                    Promise.resolve(originalPlay.call(this, ...args)).then(
+                      resolvePlay,
+                      rejectPlay
+                    );
+                  }, 1_000);
+                });
+              };
+            }
+          } else if (globalThis.__siniSmokeOriginalPlay) {
+            video.play = globalThis.__siniSmokeOriginalPlay;
+            delete globalThis.__siniSmokeOriginalPlay;
+          }
+          return true;
+        },
+        args: [${JSON.stringify(mode)}]
+      });
+      return result === true;
+    })()`
+  );
+  assert.equal(installed, true, `${client.label} play override was not applied.`);
+}
+
 function value(input) {
   return JSON.stringify(input);
 }
 
 let host;
 let guest;
+let roomCode;
 
 try {
   host = await launchBrowser("host", "Maya", true);
@@ -425,10 +517,10 @@ try {
       return true;
     })()`
   );
-  const roomCode = await waitFor(
+  roomCode = await waitFor(
     host.sidepanel,
     `document.querySelector("#roomView").hidden === false &&
-      document.querySelector("#connectionPill span").textContent === "Live"
+      document.querySelector("#connectionPill span").textContent === "Connected"
       ? document.querySelector("#roomCodeLabel").textContent
       : ""`,
     "host room creation",
@@ -449,8 +541,10 @@ try {
   await waitFor(
     invite,
     `Boolean(document.querySelector("#openSiniButton")) &&
-      !document.querySelector("#openSiniButton").disabled`,
-    "invite page"
+      !document.querySelector("#openSiniButton").disabled &&
+      document.querySelector("#openSiniButton").textContent.includes("Join party and open") &&
+      document.querySelector("#joinStatus").dataset.tone !== "error"`,
+    "clear, actionable invite page"
   );
   await evaluate(
     invite,
@@ -478,28 +572,24 @@ try {
     invite,
     `(() => {
       const text = document.querySelector("#joinStatus").textContent;
-      return text &&
-        !text.includes("Sini opens beside your browser") &&
-        text !== "Sini is installed and ready." &&
-        text !== "Opening Sini…"
-        ? text
-        : "";
+      return text.startsWith("Joined.") ? text : "";
     })()`,
     "invite bridge response",
     20_000
   );
-  assert.match(inviteResult, /You’re in/i, `Invite failed: ${inviteResult}`);
+  assert.match(inviteResult, /Joined/i, `Invite failed: ${inviteResult}`);
   await waitFor(
     guest.sidepanel,
     `document.querySelector("#roomView").hidden === false &&
-      document.querySelector("#connectionPill span").textContent === "Live" &&
+      document.querySelector("#connectionPill span").textContent === "Connected" &&
       document.querySelector("#roomCodeLabel").textContent === ${value(roomCode)}`,
     "guest joined shared room",
     20_000
   );
   await waitFor(
     invite,
-    `document.querySelector("#joinStatus").textContent.includes("You’re in")`,
+    `location.pathname.includes("sini-player.html") ||
+      document.querySelector("#joinStatus")?.textContent.includes("Joined")`,
     "invite-link join confirmation"
   );
   await waitFor(
@@ -514,6 +604,15 @@ try {
     `document.querySelector("#bindTabButton").hidden`,
     "automatic guest player binding",
     20_000
+  );
+  await delay(1_200);
+  assert.equal(
+    await evaluate(
+      guest.sidepanel,
+      `document.querySelector("#syncStatus").textContent.includes("paused during this ad")`
+    ),
+    false,
+    "A visible Hulu-style timeline marker was mistaken for an active ad."
   );
 
   await evaluate(
@@ -530,6 +629,26 @@ try {
     `!document.querySelector("#player").paused`,
     "guest synchronized play"
   );
+  assert.ok(
+    await evaluate(
+      guestPlayer,
+      `document.querySelector("#player").readyState >= HTMLMediaElement.HAVE_FUTURE_DATA`
+    ),
+    "Guest player lacked future data before the false-stall regression."
+  );
+  await evaluate(
+    guestPlayer,
+    `document.querySelector("#player").dispatchEvent(new Event("stalled")); true`
+  );
+  await delay(1_200);
+  assert.equal(
+    await evaluate(
+      guest.sidepanel,
+      `document.querySelector("#syncStatus").textContent.includes("finish buffering")`
+    ),
+    false,
+    "A stale event marked a ready, playing video as buffering."
+  );
   await evaluate(
     host.player,
     `document.querySelector("#togglePlayback").click(); true`
@@ -544,6 +663,65 @@ try {
     `document.querySelector("#player").paused`,
     "rapid synchronized pause"
   );
+  await setPlayOverride(guest, "pending");
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `!document.querySelector("#player").paused`,
+    "host play with guest pending"
+  );
+  await waitFor(
+    guestPlayer,
+    `!document.querySelector("#player").paused`,
+    "guest play with a pending play promise"
+  );
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    guestPlayer,
+    `document.querySelector("#player").paused`,
+    "guest pause while its previous play promise is pending",
+    5_000
+  );
+  await setPlayOverride(guest, null);
+  await setPlayOverride(guest, "delayed");
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `!document.querySelector("#player").paused`,
+    "host play before delayed guest playback"
+  );
+  await delay(250);
+  assert.equal(
+    await evaluate(guestPlayer, `document.querySelector("#player").paused`),
+    true,
+    "Guest playback started before its delayed play request."
+  );
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `document.querySelector("#player").paused`,
+    "host pause before delayed guest playback"
+  );
+  await delay(1_500);
+  assert.equal(
+    await evaluate(guestPlayer, `document.querySelector("#player").paused`),
+    true,
+    "An old delayed Play overrode a newer Pause."
+  );
+  await setPlayOverride(guest, null);
+  await setPlayOverride(guest, "noop");
   await evaluate(
     host.player,
     `document.querySelector("#togglePlayback").click(); true`
@@ -556,8 +734,9 @@ try {
   await waitFor(
     guestPlayer,
     `!document.querySelector("#player").paused`,
-    "guest resume after rapid pause"
+    "guest resume through the Hulu control fallback"
   );
+  await setPlayOverride(guest, null);
   await delay(1_200);
   const hostPlayingTime = await evaluate(
     host.player,
@@ -569,6 +748,143 @@ try {
   );
   const playingDrift = Math.abs(hostPlayingTime - guestPlayingTime);
   assert.ok(playingDrift < 1.25, `Playing drift was ${playingDrift.toFixed(3)}s.`);
+
+  await evaluate(
+    guestPlayer,
+    `(() => {
+      document.querySelector("#adMarker").hidden = false;
+      return true;
+    })()`
+  );
+  await waitFor(
+    guest.sidepanel,
+    `document.querySelector("#syncStatus").textContent.includes("paused during this ad")`,
+    "guest-local active ad detection",
+    5_000
+  );
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `document.querySelector("#player").paused`,
+    "host pause while guest is in an ad"
+  );
+  await delay(500);
+  assert.equal(
+    await evaluate(guestPlayer, `document.querySelector("#player").paused`),
+    false,
+    "Guest playback changed while its local ad was active."
+  );
+  const adHoldResponse = await fetch(
+    `${API_ORIGIN}/api/sini/rooms/${roomCode}/meta`
+  );
+  const adHold = await adHoldResponse.json();
+  assert.equal(adHold.room.playback.paused, true);
+  assert.equal(adHold.room.playback.ad, false);
+  assert.equal(adHold.room.playback.buffering, false);
+  await evaluate(
+    guestPlayer,
+    `(() => {
+      document.querySelector("#adMarker").hidden = true;
+      return true;
+    })()`
+  );
+  await waitFor(
+    guestPlayer,
+    `document.querySelector("#player").paused`,
+    "guest catch-up after its local ad",
+    5_000
+  );
+  const resetAt = await evaluate(
+    host.player,
+    `(() => {
+      document.querySelector("#player").currentTime = 0.25;
+      return document.querySelector("#player").currentTime;
+    })()`
+  );
+  assert.ok(
+    Math.abs(resetAt - 0.25) < 0.1,
+    `Host player rejected the pre-control reset: ${resetAt}.`
+  );
+  await waitFor(
+    guestPlayer,
+    `Math.abs(document.querySelector("#player").currentTime - 0.25) < 1.3`,
+    "pre-everyone-mode synchronized reset"
+  );
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `!document.querySelector("#player").paused`,
+    "host resume after guest local ad"
+  );
+  await waitFor(
+    guestPlayer,
+    `!document.querySelector("#player").paused`,
+    "guest resume after local ad"
+  );
+
+  await evaluate(
+    host.sidepanel,
+    `(() => {
+      const select = document.querySelector("#controlMode");
+      select.value = "everyone";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    })()`
+  );
+  await waitFor(
+    guest.sidepanel,
+    `document.querySelector("#controlMode").value === "everyone"`,
+    "everyone control mode"
+  );
+  await evaluate(
+    guestPlayer,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `document.querySelector("#player").paused`,
+    "guest synchronized pause in everyone mode"
+  );
+  await delay(8_500);
+  assert.equal(
+    await evaluate(host.player, `document.querySelector("#player").paused`),
+    true,
+    "Host resumed after a non-authoritative heartbeat."
+  );
+  assert.equal(
+    await evaluate(guestPlayer, `document.querySelector("#player").paused`),
+    true,
+    "Guest resumed after its synchronized pause."
+  );
+  await evaluate(
+    guestPlayer,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await waitFor(
+    host.player,
+    `!document.querySelector("#player").paused`,
+    "guest synchronized play in everyone mode"
+  );
+  await evaluate(
+    host.sidepanel,
+    `(() => {
+      const select = document.querySelector("#controlMode");
+      select.value = "host";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    })()`
+  );
+  await waitFor(
+    guest.sidepanel,
+    `document.querySelector("#controlMode").value === "host"`,
+    "host-only control mode restored"
+  );
 
   await evaluate(
     host.player,
@@ -603,13 +919,28 @@ try {
     `document.querySelector("#player").duration`
   );
   const seekTarget = Math.min(7, Math.max(2, duration / 2));
-  await evaluate(
+  const seekSetAt = await evaluate(
     host.player,
     `(() => {
       const video = document.querySelector("#player");
       video.currentTime = ${seekTarget};
       return video.currentTime;
     })()`
+  );
+  assert.ok(
+    Math.abs(seekSetAt - seekTarget) < 0.25,
+    `Host player rejected the seek target: ${seekSetAt}.`
+  );
+  await delay(500);
+  const seekMetaResponse = await fetch(
+    `${API_ORIGIN}/api/sini/rooms/${roomCode}/meta`
+  );
+  const seekMeta = await seekMetaResponse.json();
+  assert.ok(
+    Math.abs(seekMeta.room.playback.position - seekTarget) < 0.75,
+    `Room did not accept the host seek: ${JSON.stringify(
+      seekMeta.room.playback
+    )}.`
   );
   await waitFor(
     guestPlayer,
@@ -675,13 +1006,13 @@ try {
     host.player,
     `!document.querySelector("#player").paused`,
     "countdown host play",
-    7_000
+    10_000
   );
   await waitFor(
     guestPlayer,
     `!document.querySelector("#player").paused`,
     "countdown guest play",
-    7_000
+    10_000
   );
   await delay(1_600);
 
@@ -704,7 +1035,7 @@ try {
   await closeServiceWorker(guest);
   await waitFor(
     guest.sidepanel,
-    `document.querySelector("#connectionPill span").textContent === "Live"`,
+    `document.querySelector("#connectionPill span").textContent === "Connected"`,
     "guest service-worker reconnect",
     20_000
   );
@@ -745,15 +1076,78 @@ try {
     "host presence after guest leave"
   );
 
+  await host.sidepanel.connection.send("Runtime.evaluate", {
+    expression: "setTimeout(() => chrome.runtime.reload(), 0); true",
+    returnByValue: true
+  });
+  await delay(500);
+  await evaluate(
+    host.player,
+    `document.querySelector("#togglePlayback").click(); true`
+  );
+  await delay(8_500);
+  assert.deepEqual(
+    host.runtimeExceptions.filter((error) =>
+      error.includes("Extension context invalidated")
+    ),
+    [],
+    "A stale content script kept running after the extension reloaded."
+  );
+
   console.log(
-    `Sini browser smoke passed for room ${roomCode}: invite-link sharing, separate profiles, real side panels, play, pause, seek, drift, chat, reactions, countdown, host-only enforcement, service-worker reconnect, and leave.`
+    `Sini browser smoke passed for room ${roomCode}: invite-link sharing, separate profiles, real side panels, play, pause, seek, drift, chat, reactions, countdown, host-only enforcement, service-worker reconnect, clean extension reload, and leave.`
   );
 } catch (error) {
   for (const client of [host, guest].filter(Boolean)) {
+    if (client.player) {
+      try {
+        const playerState = await evaluate(
+          client.player,
+          `(() => {
+            const video = document.querySelector("#player");
+            return {
+              paused: video?.paused,
+              currentTime: video?.currentTime,
+              readyState: video?.readyState,
+              networkState: video?.networkState
+            };
+          })()`
+        );
+        console.error(`\n${client.label} player state:`, playerState);
+      } catch {
+        // The failed target may already be gone.
+      }
+    }
+    if (client.sidepanel) {
+      try {
+        const panelState = await evaluate(
+          client.sidepanel,
+          `({
+            connection: document.querySelector("#connectionPill span")?.textContent,
+            sync: document.querySelector("#syncStatus")?.textContent,
+            error: document.querySelector("#noticeText")?.textContent,
+            controlMode: document.querySelector("#controlMode")?.value
+          })`
+        );
+        console.error(`${client.label} panel state:`, panelState);
+      } catch {
+        // The failed target may already be gone.
+      }
+    }
     if (client.log.length) {
       console.error(
         `\n${client.label} Chrome log:\n${client.log.join("").slice(-4_000)}`
       );
+    }
+  }
+  if (roomCode) {
+    try {
+      const response = await fetch(
+        `${API_ORIGIN}/api/sini/rooms/${roomCode}/meta`
+      );
+      console.error("\nroom state:", await response.json());
+    } catch {
+      // Keep the original smoke failure when diagnostics are unavailable.
     }
   }
   throw error;

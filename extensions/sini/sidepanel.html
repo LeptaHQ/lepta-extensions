@@ -16,9 +16,15 @@
           <span>watch together</span>
         </div>
       </div>
-      <span class="connection-pill" id="connectionPill">
+      <span
+        class="connection-pill"
+        id="connectionPill"
+        role="status"
+        aria-live="polite"
+        aria-label="Room connection status"
+      >
         <i></i>
-        <span>Ready</span>
+        <span>Ready to start</span>
       </span>
     </header>
 
@@ -53,13 +59,13 @@
 
         <button class="primary-button create-button" id="createButton" type="button">
           <span class="button-play" aria-hidden="true"></span>
-          Start a party from this tab
+          <span id="createButtonLabel">Start a party with this tab</span>
         </button>
 
-        <div class="divider"><span>or join your people</span></div>
+        <div class="divider"><span>Have a room code?</span></div>
 
+        <label class="field-label" for="roomCode">Join an existing party</label>
         <form class="join-form" id="joinForm">
-          <label class="sr-only" for="roomCode">Eight-character room code</label>
           <input
             class="code-field"
             id="roomCode"
@@ -69,7 +75,9 @@
             spellcheck="false"
             placeholder="ROOMCODE"
           />
-          <button class="secondary-button" type="submit">Join</button>
+          <button class="secondary-button" id="joinButton" type="submit">
+            Join room
+          </button>
         </form>
 
         <div class="service-row" aria-label="Supported services">
@@ -84,13 +92,18 @@
 
       <section class="room-view" id="roomView" hidden>
         <div class="room-topline">
-          <button class="room-code" id="copyInviteButton" type="button">
+          <button
+            class="room-code"
+            id="copyInviteButton"
+            type="button"
+            aria-label="Copy invitation link"
+          >
             <span>Room</span>
             <strong id="roomCodeLabel">—</strong>
             <i aria-hidden="true">Copy link</i>
           </button>
-          <button class="icon-button" id="leaveButton" type="button" aria-label="Leave party">
-            ↗
+          <button class="leave-button" id="leaveButton" type="button">
+            Leave party
           </button>
         </div>
 
@@ -103,24 +116,24 @@
             <h2 id="mediaTitle">Choose a title</h2>
             <span class="sync-status" id="syncStatus">Connecting…</span>
           </div>
-          <button class="more-button" id="openMediaButton" type="button" aria-label="Open shared title">
-            ↗
+          <button class="more-button" id="openMediaButton" type="button">
+            Open title
           </button>
         </article>
 
         <div class="watch-actions">
           <button class="secondary-button" id="bindTabButton" type="button">
-            Connect this tab
+            Connect current tab
           </button>
           <button class="secondary-button host-action" id="shareMediaButton" type="button">
-            Share this title
+            Share current tab’s title
           </button>
         </div>
 
         <section class="people-section" aria-labelledby="peopleTitle">
           <div class="section-title">
             <h2 id="peopleTitle">In the room</h2>
-            <span id="peopleCount">0 watching</span>
+            <span id="peopleCount">0 people here</span>
           </div>
           <div class="people-list" id="peopleList"></div>
         </section>
@@ -130,7 +143,7 @@
             <span class="control-icon" aria-hidden="true">⌁</span>
             <div>
               <strong>Who controls playback?</strong>
-              <p>Change this any time.</p>
+              <p>Choose who may play, pause, or seek.</p>
             </div>
           </div>
           <select id="controlMode" aria-label="Playback control mode">
@@ -141,7 +154,7 @@
 
         <button class="countdown-button" id="countdownButton" type="button">
           <span>3 · 2 · 1</span>
-          Countdown to play
+          Start playback together
         </button>
 
         <section class="chat-section" aria-labelledby="chatTitle">
@@ -156,12 +169,12 @@
 
     <div class="composer-shell" id="composerShell" hidden>
       <div class="reaction-row" aria-label="Send a reaction">
-        <button type="button" data-reaction="❤️">❤️</button>
-        <button type="button" data-reaction="😂">😂</button>
-        <button type="button" data-reaction="😮">😮</button>
-        <button type="button" data-reaction="🍿">🍿</button>
-        <button type="button" data-reaction="👏">👏</button>
-        <button type="button" data-reaction="🔥">🔥</button>
+        <button type="button" data-reaction="❤️" aria-label="Send heart reaction">❤️</button>
+        <button type="button" data-reaction="😂" aria-label="Send laugh reaction">😂</button>
+        <button type="button" data-reaction="😮" aria-label="Send surprised reaction">😮</button>
+        <button type="button" data-reaction="🍿" aria-label="Send popcorn reaction">🍿</button>
+        <button type="button" data-reaction="👏" aria-label="Send applause reaction">👏</button>
+        <button type="button" data-reaction="🔥" aria-label="Send fire reaction">🔥</button>
       </div>
       <form class="composer" id="chatForm">
         <label class="sr-only" for="chatInput">Message the room</label>
@@ -169,14 +182,24 @@
           id="chatInput"
           maxlength="400"
           autocomplete="off"
-          placeholder="Say something…"
+          placeholder="Message everyone…"
         />
         <button type="submit" aria-label="Send message">↑</button>
       </form>
     </div>
 
-    <div class="notice" id="notice" hidden>
-      <p id="noticeText"></p>
+    <div
+      class="notice"
+      id="notice"
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
+      hidden
+    >
+      <div>
+        <strong>Sini needs your attention</strong>
+        <p id="noticeText"></p>
+      </div>
       <button id="dismissNotice" type="button" aria-label="Dismiss message">×</button>
     </div>
 

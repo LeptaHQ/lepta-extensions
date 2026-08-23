@@ -10,6 +10,7 @@ export const {
   cleanText,
   estimateClockOffset,
   expectedPosition,
+  isDirectPlaybackEvent,
   isRoomCode,
   mediaKey,
   normalizeMediaUrl,
@@ -19,5 +20,6 @@ export const {
   sameMedia,
   sanitizeApiOrigin,
   sanitizeDisplayName,
+  shouldPublishPlayback,
   selectPrimaryVideo
 } = core;

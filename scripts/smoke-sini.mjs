@@ -97,6 +97,7 @@ await host.waitFor(
 
 guest.send({
   type: "playback",
+  event: "play",
   playback: {
     position: 90,
     paused: false,
@@ -111,6 +112,7 @@ await guest.waitFor(
 
 host.send({
   type: "playback",
+  event: "play",
   playback: {
     position: 42,
     paused: false,
@@ -146,6 +148,7 @@ await guest.waitFor(
 );
 guest.send({
   type: "playback",
+  event: "pause",
   playback: {
     position: 55,
     paused: true,
@@ -158,6 +161,43 @@ const guestPlayback = await host.waitFor(
   (message) => message.type === "playback" && message.playback.position === 55
 );
 assert.equal(guestPlayback.revision, 2);
+
+host.send({
+  type: "playback",
+  event: "snapshot",
+  playback: {
+    position: 99,
+    paused: true,
+    rate: 1,
+    buffering: false,
+    ad: false
+  }
+});
+await new Promise((resolve) => setTimeout(resolve, 150));
+const unchangedResponse = await fetch(
+  `${origin}/api/sini/rooms/${created.code}/meta`
+);
+const unchanged = await unchangedResponse.json();
+assert.equal(unchanged.room.revision, 2);
+assert.equal(unchanged.room.playback.position, 55);
+
+guest.send({
+  type: "playback",
+  event: "play",
+  playback: {
+    position: 56,
+    paused: false,
+    rate: 1,
+    buffering: true,
+    ad: true
+  }
+});
+const sanitizedPlayback = await host.waitFor(
+  (message) => message.type === "playback" && message.playback.position === 56
+);
+assert.equal(sanitizedPlayback.revision, 3);
+assert.equal(sanitizedPlayback.playback.buffering, false);
+assert.equal(sanitizedPlayback.playback.ad, false);
 
 host.close();
 await guest.waitFor(
@@ -177,5 +217,5 @@ assert.equal(meta.participantCount, 1);
 
 guest.close();
 console.log(
-  `Sini room ${created.code}: create, join, host enforcement, sync, chat, reaction, countdown, and host-loss fallback passed.`
+  `Sini room ${created.code}: create, join, host enforcement, single-publisher sync, ad-state hardening, chat, reaction, countdown, and host-loss fallback passed.`
 );

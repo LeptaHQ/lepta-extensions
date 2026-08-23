@@ -21,13 +21,20 @@ import {
 } from "./lib/protocol.js";
 
 const ROOM_PROTOCOL = "sini-v1";
+const PASSIVE_PLAYBACK_EVENTS = new Set([
+  "snapshot",
+  "buffering-ended",
+  "ad-started",
+  "ad-ended",
+  "countdown-start"
+]);
 const ROOM_COLORS = Object.freeze([
-  "#ff5f8f",
+  "#ef4444",
   "#8d7cff",
   "#5ee6c4",
   "#ffbe5c",
   "#72b7ff",
-  "#f58cff"
+  "#22d3ee"
 ]);
 
 function json(value, status = 200, extraHeaders = {}) {
@@ -134,7 +141,13 @@ export default {
         env.SINI_ALLOW_LOCALHOST === "true"
       );
       if (!media) {
-        return json({ error: "Start a party from a supported watch page." }, 400);
+        return json(
+          {
+            error:
+              "Open a video on YouTube, Netflix, Disney+, Prime Video, Hulu, or Max before starting a party."
+          },
+          400
+        );
       }
 
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -258,7 +271,13 @@ export class SiniRoom extends DurableObject {
 
     const room = await this.ctx.storage.get("room");
     if (!room || room.expiresAt <= Date.now()) {
-      return json({ error: "That Sini room has ended." }, 404);
+      return json(
+        {
+          error:
+            "This watch party has ended. Ask the host to create and share a new room."
+        },
+        404
+      );
     }
 
     if (url.pathname.endsWith("/meta")) {
@@ -273,7 +292,10 @@ export class SiniRoom extends DurableObject {
     }
 
     if (this.ctx.getWebSockets().length >= MAX_PARTICIPANTS + 2) {
-      return json({ error: "That Sini room is full." }, 409);
+      return json(
+        { error: "This watch party is full. A room can hold up to 30 people." },
+        409
+      );
     }
 
     room.emptyExpiresAt = null;
@@ -426,11 +448,19 @@ export class SiniRoom extends DurableObject {
 
     if (message.type === "playback") {
       if (!this.allowed(attachment, "playback", 30)) {
-        this.sendError(socket, "Playback updates are moving too quickly.", "rate_limited");
+        this.sendError(
+          socket,
+          "Playback controls are being used too quickly. Wait a moment and try again.",
+          "rate_limited"
+        );
         return;
       }
       if (!this.canControl(room, attachment)) {
-        this.sendError(socket, "Only the host can control playback.", "host_only");
+        this.sendError(
+          socket,
+          "Only the host can play, pause, or seek in this room.",
+          "host_only"
+        );
         this.send(socket, {
           type: "playback",
           playback: room.playback,
@@ -445,11 +475,27 @@ export class SiniRoom extends DurableObject {
         this.sendError(socket, "That playback update is invalid.");
         return;
       }
+      const playbackEvent = cleanText(message.event, 32);
+      if (
+        PASSIVE_PLAYBACK_EVENTS.has(playbackEvent) &&
+        room.playback.memberId &&
+        room.playback.memberId !== attachment.memberId
+      ) {
+        this.send(socket, {
+          type: "playback",
+          playback: room.playback,
+          revision: room.revision,
+          serverTime: Date.now()
+        });
+        return;
+      }
 
       const now = Date.now();
       room.revision += 1;
       room.playback = {
         ...playback,
+        buffering: false,
+        ad: false,
         serverTime: now,
         memberId: attachment.memberId
       };
@@ -465,7 +511,11 @@ export class SiniRoom extends DurableObject {
 
     if (message.type === "chat") {
       if (!this.allowed(attachment, "chat", 8)) {
-        this.sendError(socket, "Chat is moving too quickly.", "rate_limited");
+        this.sendError(
+          socket,
+          "Messages are being sent too quickly. Wait a moment and try again.",
+          "rate_limited"
+        );
         return;
       }
 
@@ -530,7 +580,11 @@ export class SiniRoom extends DurableObject {
         return;
       }
       if (!this.canControl(room, attachment)) {
-        this.sendError(socket, "Only a controller can start the countdown.", "host_only");
+        this.sendError(
+          socket,
+          "Only the host can start a countdown in this room.",
+          "host_only"
+        );
         return;
       }
       const targetAt = Date.now() + 4_000;
@@ -545,7 +599,11 @@ export class SiniRoom extends DurableObject {
 
     if (message.type === "control_mode") {
       if (!attachment.isHost) {
-        this.sendError(socket, "Only the host can change room controls.", "host_only");
+        this.sendError(
+          socket,
+          "Only the host can change who controls playback.",
+          "host_only"
+        );
         return;
       }
       const controlMode = message.mode === "everyone" ? "everyone" : "host";
@@ -561,7 +619,11 @@ export class SiniRoom extends DurableObject {
 
     if (message.type === "media") {
       if (!this.canControl(room, attachment)) {
-        this.sendError(socket, "Only a controller can change the watch link.", "host_only");
+        this.sendError(
+          socket,
+          "Only the host can change the shared watch link.",
+          "host_only"
+        );
         return;
       }
       const media = sanitizeMedia(
@@ -569,7 +631,10 @@ export class SiniRoom extends DurableObject {
         this.env.SINI_ALLOW_LOCALHOST === "true"
       );
       if (!media) {
-        this.sendError(socket, "That watch link is not supported.");
+        this.sendError(
+          socket,
+          "That watch link is not supported. Use YouTube, Netflix, Disney+, Prime Video, Hulu, or Max."
+        );
         return;
       }
       room.media = media;

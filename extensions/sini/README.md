@@ -45,7 +45,7 @@ From the repository root:
 npm run package:sini
 ```
 
-Upload `dist/sini-1.0.0.zip` to the Chrome Web Store Developer Dashboard. The storefront also serves `store/downloads/sini.zip` for manual beta installation until the official listing URL is configured.
+Upload `dist/sini-1.0.5.zip` to the Chrome Web Store Developer Dashboard. The storefront also serves `store/downloads/sini.zip` for manual beta installation until the official listing URL is configured.
 
 ## Privacy and limits
 

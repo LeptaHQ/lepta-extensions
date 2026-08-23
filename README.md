@@ -50,7 +50,7 @@ Use `https://extensions.lepta.app/privacy.html` as the public privacy-policy URL
 ### Chrome Web Store handoff
 
 1. Create an item in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
-2. Upload `dist/sini-1.0.0.zip` or `dist/touch-grass-1.0.0.zip`.
+2. Upload `dist/sini-1.0.5.zip` or `dist/touch-grass-1.0.0.zip`.
 3. Copy the prepared listing answers, 1280×800 screenshots, and 128×128 icon from the matching `dist/*-chrome-web-store/` kit.
 4. Complete the privacy form truthfully: Touch Grass data stays in extension storage; Sini uses display names, room/media metadata, playback state, chat, reactions, and presence only to provide temporary watch parties.
 5. Submit for review. After approval, set the matching Worker store URL variable and redeploy.

@@ -2,12 +2,14 @@ import {
   buildInviteUrl,
   buildWebSocketUrl,
   estimateClockOffset,
+  isDirectPlaybackEvent,
   isRoomCode,
   normalizeRoomCode,
   platformForUrl,
   sameMedia,
   sanitizeApiOrigin,
-  sanitizeDisplayName
+  sanitizeDisplayName,
+  shouldPublishPlayback
 } from "./lib/core.js";
 
 const PROFILE_KEY = "siniProfile";
@@ -189,7 +191,8 @@ async function sendToBoundTab(message) {
     return await chrome.tabs.sendMessage(state.boundTabId, message);
   } catch (error) {
     state.localStatus = "not-ready";
-    state.error = "Open the shared title, then press Connect this tab.";
+    state.error =
+      "Open the shared title, start the video, then choose Connect current tab.";
     await persistAndBroadcast();
     return { error: error.message };
   }
@@ -322,7 +325,9 @@ async function handleServerMessage(message) {
   }
 
   if (message.type === "room_ended") {
-    await leaveRoom("That Sini room has ended.");
+    await leaveRoom(
+      "This watch party has ended. Ask the host to create and share a new room."
+    );
   }
 }
 
@@ -409,7 +414,9 @@ async function connectRoom() {
     socketRoomCode = null;
     clearTimers();
     if (event.code === 4004) {
-      void leaveRoom("That Sini room has ended.");
+      void leaveRoom(
+        "This watch party has ended. Ask the host to create and share a new room."
+      );
       return;
     }
     if (!intentionallyClosing) {
@@ -421,7 +428,8 @@ async function connectRoom() {
 
   currentSocket.addEventListener("error", () => {
     if (socket === currentSocket) {
-      state.error = "Sini lost the room connection and is retrying.";
+      state.error =
+        "The room connection was interrupted. Sini is reconnecting automatically.";
       void persistAndBroadcast();
     }
   });
@@ -434,7 +442,9 @@ async function currentTab() {
 
 async function mediaForTab(tab) {
   if (!tab?.id || !platformForUrl(tab.url)) {
-    throw new Error("Open a supported movie or video before starting a party.");
+    throw new Error(
+      "Open a video on YouTube, Netflix, Disney+, Prime Video, Hulu, or Max before starting a party."
+    );
   }
 
   try {
@@ -456,7 +466,9 @@ async function mediaForTab(tab) {
     type: "SINI_MEDIA_INFO"
   });
   if (!result?.media) {
-    throw new Error("Sini could not find the video player on this page.");
+    throw new Error(
+      "Sini found the streaming site but not its video player. Start the video, then try again."
+    );
   }
   return result.media;
 }
@@ -464,7 +476,7 @@ async function mediaForTab(tab) {
 async function createRoom(displayName) {
   const name = sanitizeDisplayName(displayName);
   if (!name) {
-    throw new Error("Choose a display name first.");
+    throw new Error("Enter a display name so friends know who joined.");
   }
 
   const tab = await currentTab();
@@ -522,7 +534,7 @@ async function createRoom(displayName) {
 async function joinRoom(roomCode, displayName = null) {
   const code = normalizeRoomCode(roomCode);
   if (!isRoomCode(code)) {
-    throw new Error("Enter a valid eight-character Sini code.");
+    throw new Error("Enter all 8 characters from the Sini room invitation.");
   }
 
   const profile = await loadProfile();
@@ -615,7 +627,9 @@ async function bindCurrentTab(shareMedia = false) {
   const media = await mediaForTab(tab);
   if (state.room?.media?.url && !sameMedia(media.url, state.room.media.url)) {
     if (!shareMedia) {
-      throw new Error("This tab is showing a different title.");
+      throw new Error(
+        "This tab is showing a different title. Open the title shared by the host, then connect again."
+      );
     }
     sendSocket({
       type: "media",
@@ -690,7 +704,9 @@ async function handlePanelAction(action, payload = {}) {
   }
   if (action === "open-media") {
     if (!state.room?.media?.url) {
-      throw new Error("This room does not have a watch link.");
+      throw new Error(
+        "This room has no watch link. Ask the host to create a new party from the video page."
+      );
     }
     const tab = await chrome.tabs.create({ url: state.room.media.url });
     state.boundTabId = tab.id ?? null;
@@ -791,10 +807,35 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           state.self?.isHost ||
           state.room.controlMode === "everyone" ||
           state.room.hostPresent === false;
-        if (canControl) {
+        const shouldPublish = shouldPublishPlayback({
+          event: message.event,
+          canControl,
+          self: state.self,
+          room: state.room,
+          playback: message.playback
+        });
+        const directControl = isDirectPlaybackEvent(message.event);
+        if (
+          message.playback?.ad ||
+          (message.playback?.buffering && !directControl)
+        ) {
+          const localStatus = message.playback.ad ? "ad" : "buffering";
+          if (state.localStatus !== localStatus) {
+            state.localStatus = localStatus;
+            await persistAndBroadcast();
+          }
+          sendResponse({ accepted: false, held: true });
+          return;
+        }
+        if (shouldPublish) {
           sendSocket({
             type: "playback",
-            playback: message.playback
+            event: message.event,
+            playback: {
+              ...message.playback,
+              buffering: false,
+              ad: false
+            }
           });
         } else if (state.room.playback) {
           await sendToBoundTab({
@@ -804,7 +845,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             clockOffset: state.clockOffset
           });
         }
-        sendResponse({ accepted: canControl });
+        sendResponse({ accepted: shouldPublish });
       })
       .catch((error) => sendResponse({ accepted: false, error: error.message }));
     return true;
@@ -812,6 +853,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message?.type === "SINI_LOCAL_STATUS") {
     state.localStatus = message.status ?? "waiting";
+    if (message.clearError === true) {
+      state.error = null;
+    }
     if (message.message) {
       state.error = message.message;
     }

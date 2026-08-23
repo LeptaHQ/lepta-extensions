@@ -5,6 +5,7 @@ import {
   buildWebSocketUrl,
   estimateClockOffset,
   expectedPosition,
+  isDirectPlaybackEvent,
   isRoomCode,
   mediaKey,
   normalizeMediaUrl,
@@ -13,6 +14,7 @@ import {
   reconcilePlayback,
   sameMedia,
   sanitizeApiOrigin,
+  shouldPublishPlayback,
   selectPrimaryVideo
 } from "../lib/core.js";
 
@@ -120,7 +122,7 @@ test("projects playing position from the authoritative server clock", () => {
   );
 });
 
-test("holds during ads and buffering, then corrects meaningful drift", () => {
+test("holds for local ads but recovers from stale remote ad state", () => {
   assert.equal(
     reconcilePlayback(
       { position: 1, paused: false, rate: 1, ad: true },
@@ -128,6 +130,24 @@ test("holds during ads and buffering, then corrects meaningful drift", () => {
       1_000
     ).kind,
     "hold"
+  );
+
+  const staleRemoteAd = reconcilePlayback(
+    { position: 3, paused: true, rate: 1, ad: false, buffering: false },
+    {
+      position: 10,
+      paused: false,
+      rate: 1,
+      ad: true,
+      buffering: true,
+      serverTime: 1_000
+    },
+    2_000
+  );
+  assert.equal(staleRemoteAd.kind, "correct");
+  assert.deepEqual(
+    staleRemoteAd.commands.map(({ type }) => type),
+    ["seek", "play"]
   );
 
   const result = reconcilePlayback(
@@ -147,6 +167,113 @@ test("holds during ads and buffering, then corrects meaningful drift", () => {
   );
 });
 
+test("applies authoritative play and pause while the local player buffers", () => {
+  const pause = reconcilePlayback(
+    {
+      position: 12,
+      paused: false,
+      rate: 1,
+      ad: false,
+      buffering: true
+    },
+    {
+      position: 13,
+      paused: true,
+      rate: 1,
+      serverTime: 1_000
+    },
+    2_000
+  );
+  assert.equal(pause.kind, "correct");
+  assert.deepEqual(pause.commands, [{ type: "pause" }]);
+
+  const play = reconcilePlayback(
+    {
+      position: 12,
+      paused: true,
+      rate: 1,
+      ad: false,
+      buffering: true
+    },
+    {
+      position: 12,
+      paused: false,
+      rate: 1,
+      serverTime: 1_000
+    },
+    1_000
+  );
+  assert.equal(play.kind, "correct");
+  assert.deepEqual(play.commands, [{ type: "play" }]);
+});
+
+test("publishes direct controls but only the active controller sends snapshots", () => {
+  const room = {
+    playback: { memberId: "member-a" }
+  };
+  const self = { memberId: "member-b", isHost: false };
+  const playback = {
+    position: 12,
+    paused: false,
+    rate: 1,
+    buffering: false,
+    ad: false
+  };
+
+  assert.equal(
+    shouldPublishPlayback({
+      event: "pause",
+      canControl: true,
+      self,
+      room,
+      playback
+    }),
+    true
+  );
+  assert.equal(isDirectPlaybackEvent("seeking"), true);
+  assert.equal(isDirectPlaybackEvent("snapshot"), false);
+  assert.equal(
+    shouldPublishPlayback({
+      event: "seeking",
+      canControl: true,
+      self,
+      room,
+      playback: { ...playback, buffering: true }
+    }),
+    true
+  );
+  assert.equal(
+    shouldPublishPlayback({
+      event: "snapshot",
+      canControl: true,
+      self,
+      room,
+      playback
+    }),
+    false
+  );
+  assert.equal(
+    shouldPublishPlayback({
+      event: "snapshot",
+      canControl: true,
+      self: { memberId: "member-a", isHost: true },
+      room,
+      playback
+    }),
+    true
+  );
+  assert.equal(
+    shouldPublishPlayback({
+      event: "play",
+      canControl: true,
+      self,
+      room,
+      playback: { ...playback, ad: true }
+    }),
+    false
+  );
+});
+
 test("estimates server clock using the lowest-latency sample", () => {
   assert.equal(
     estimateClockOffset([
@@ -163,6 +290,29 @@ test("selects the largest visible, ready, long-running video", () => {
       { visible: false, width: 1920, height: 1080, duration: 2, readyState: 4 },
       { visible: true, width: 320, height: 180, duration: 600, readyState: 4 },
       { visible: true, width: 100, height: 100, duration: 600, readyState: 4 }
+    ]),
+    1
+  );
+  assert.equal(
+    selectPrimaryVideo([
+      {
+        visible: true,
+        width: 1920,
+        height: 1080,
+        duration: 30,
+        readyState: 4,
+        paused: false,
+        adLike: true
+      },
+      {
+        visible: true,
+        width: 1280,
+        height: 720,
+        duration: 2_400,
+        readyState: 4,
+        paused: true,
+        adLike: false
+      }
     ]),
     1
   );

@@ -11,7 +11,9 @@ const elements = {
   connectionPill: document.querySelector("#connectionPill"),
   displayName: document.querySelector("#displayName"),
   createButton: document.querySelector("#createButton"),
+  createButtonLabel: document.querySelector("#createButtonLabel"),
   joinForm: document.querySelector("#joinForm"),
+  joinButton: document.querySelector("#joinButton"),
   roomCode: document.querySelector("#roomCode"),
   roomCodeLabel: document.querySelector("#roomCodeLabel"),
   copyInviteButton: document.querySelector("#copyInviteButton"),
@@ -54,7 +56,7 @@ function demoState() {
       memberId: "maya",
       isHost: true,
       name: "Maya",
-      color: "#ff5f8f"
+      color: "#ef4444"
     },
     room: {
       code: "MVNENYTE",
@@ -68,7 +70,7 @@ function demoState() {
       }
     },
     participants: [
-      { memberId: "maya", name: "Maya", color: "#ff5f8f", isHost: true },
+      { memberId: "maya", name: "Maya", color: "#ef4444", isHost: true },
       { memberId: "leo", name: "Leo", color: "#8d7cff", isHost: false },
       { memberId: "nia", name: "Nia", color: "#5ee6c4", isHost: false },
       { memberId: "sam", name: "Sam", color: "#ffbe5c", isHost: false }
@@ -94,7 +96,7 @@ function demoState() {
         id: "three",
         memberId: "maya",
         name: "Maya",
-        color: "#ff5f8f",
+        color: "#ef4444",
         text: "Nobody press pause. We’re finishing this.",
         sentAt: now - 4_000
       }
@@ -137,28 +139,28 @@ function formatTime(timestamp) {
 
 function connectionLabel(connection) {
   if (connection === "connected") {
-    return "Live";
+    return "Connected";
   }
   if (["connecting", "reconnecting"].includes(connection)) {
-    return connection === "connecting" ? "Joining" : "Reconnecting";
+    return connection === "connecting" ? "Connecting" : "Reconnecting";
   }
-  return "Ready";
+  return "Ready to start";
 }
 
 function syncLabel(status) {
   return (
     {
-      synced: "Perfectly in sync",
-      correct: "Caught up",
-      connected: "Connected to this player",
-      buffering: "Waiting for buffering",
-      ad: "Sync paused during an ad",
-      "play-blocked": "Press play once to enable control",
-      "different-media": "Open the shared title to sync",
-      "not-ready": "Connect the player tab",
-      opening: "Opening the shared title…",
-      connecting: "Connecting to the room…",
-      waiting: "Waiting for a player"
+      synced: "Playback is synchronized",
+      correct: "Playback was resynchronized",
+      connected: "This player tab is connected",
+      buffering: "Waiting for the video to finish buffering",
+      ad: "Synchronization is paused during this ad",
+      "play-blocked": "Press Play once on the video to allow synchronization",
+      "different-media": "Open the shared title to connect playback",
+      "not-ready": "Open the title, then choose Connect current tab",
+      opening: "Opening the shared title in a new tab…",
+      connecting: "Joining the watch party…",
+      waiting: "Open a supported video to connect playback"
     }[status] ?? "Watching together"
   );
 }
@@ -179,7 +181,7 @@ function renderParticipants(participants) {
     })
   );
   elements.peopleCount.textContent = `${participants.length} ${
-    participants.length === 1 ? "watching" : "watching"
+    participants.length === 1 ? "person here" : "people here"
   }`;
 }
 
@@ -193,7 +195,7 @@ function renderMessages(messages) {
   if (!messages.length) {
     const empty = document.createElement("p");
     empty.className = "empty-chat";
-    empty.textContent = "The room is quiet. Send the first message.";
+    empty.textContent = "No messages yet. Say hello to everyone.";
     elements.chatFeed.replaceChildren(empty);
     return;
   }
@@ -262,7 +264,9 @@ function render(state) {
 
   const typing = (state.typing ?? []).map(({ name }) => name);
   elements.typingStatus.textContent = typing.length
-    ? `${typing.slice(0, 2).join(" & ")} typing…`
+    ? `${typing.slice(0, 2).join(" & ")} ${
+        typing.length === 1 ? "is" : "are"
+      } typing…`
     : "";
 }
 
@@ -309,14 +313,14 @@ function connectPort() {
 elements.createButton.addEventListener("click", async () => {
   const displayName = sanitizeDisplayName(elements.displayName.value);
   elements.createButton.disabled = true;
-  elements.createButton.textContent = "Creating your room…";
+  elements.createButtonLabel.textContent = "Creating the watch party…";
   try {
     await command("create", { displayName });
   } catch {
     // The background publishes the actionable error in state.
   } finally {
     elements.createButton.disabled = false;
-    elements.createButton.textContent = "Start a party from this tab";
+    elements.createButtonLabel.textContent = "Start a party with this tab";
   }
 });
 
@@ -329,9 +333,12 @@ elements.joinForm.addEventListener("submit", async (event) => {
   const code = normalizeRoomCode(elements.roomCode.value);
   if (!isRoomCode(code)) {
     elements.notice.hidden = false;
-    elements.noticeText.textContent = "Enter the full eight-character room code.";
+    elements.noticeText.textContent =
+      "Enter all 8 characters from the room invitation.";
     return;
   }
+  elements.joinButton.disabled = true;
+  elements.joinButton.textContent = "Joining…";
   try {
     await command("join", {
       code,
@@ -339,6 +346,9 @@ elements.joinForm.addEventListener("submit", async (event) => {
     });
   } catch {
     // The background publishes the actionable error in state.
+  } finally {
+    elements.joinButton.disabled = false;
+    elements.joinButton.textContent = "Join room";
   }
 });
 
@@ -348,13 +358,14 @@ elements.copyInviteButton.addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(currentState.inviteUrl);
-    elements.copyInviteButton.querySelector("i").textContent = "Copied";
+    elements.copyInviteButton.querySelector("i").textContent = "Link copied";
     setTimeout(() => {
       elements.copyInviteButton.querySelector("i").textContent = "Copy link";
     }, 1_500);
   } catch {
     elements.notice.hidden = false;
-    elements.noticeText.textContent = "Copy failed. Share the room code instead.";
+    elements.noticeText.textContent =
+      "The invite link could not be copied. Share the 8-character room code instead.";
   }
 });
 

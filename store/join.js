@@ -2,6 +2,10 @@ const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const parameters = new URLSearchParams(location.search);
 const previewMode = parameters.has("preview");
 let roomMediaUrl = null;
+let roomPlatformName = "the video";
+let extensionReady = false;
+let roomReady = false;
+let joinPending = false;
 const code = String(parameters.get("room") ?? "")
   .toUpperCase()
   .replace(/[^A-Z0-9]/g, "")
@@ -15,6 +19,7 @@ const elements = {
   description: document.querySelector("#roomDescription"),
   displayName: document.querySelector("#joinDisplayName"),
   openButton: document.querySelector("#openSiniButton"),
+  openButtonLabel: document.querySelector("#openSiniButtonLabel"),
   status: document.querySelector("#joinStatus"),
   fallback: document.querySelector("#joinFallback")
 };
@@ -22,6 +27,25 @@ const elements = {
 elements.code.textContent = validCode ? code : "INVALID";
 elements.displayName.value = localStorage.getItem("siniDisplayName") ?? "";
 elements.openButton.disabled = true;
+
+function setStatus(message, tone = "neutral") {
+  elements.status.textContent = message;
+  elements.status.dataset.tone = tone;
+  elements.status.setAttribute("role", tone === "error" ? "alert" : "status");
+  elements.status.setAttribute(
+    "aria-live",
+    tone === "error" ? "assertive" : "polite"
+  );
+}
+
+function showReadyStatus() {
+  setStatus(
+    extensionReady
+      ? "Sini is installed. Enter your name, then join the party."
+      : "Room found. Enter your name, then join the party.",
+    extensionReady ? "success" : "neutral"
+  );
+}
 
 function apiOrigin() {
   return location.hostname === "localhost" || location.hostname === "127.0.0.1"
@@ -52,16 +76,23 @@ async function loadRoom() {
   if (previewMode) {
     elements.description.textContent =
       "Maya invited you to watch The Last Light — Episode 4 with 3 friends.";
+    roomReady = true;
+    extensionReady = true;
+    setStatus("Sini is installed. Enter your name, then join the party.", "success");
     elements.openButton.disabled = false;
     return;
   }
   if (!validCode) {
     elements.openButton.disabled = true;
-    elements.status.textContent = "This invitation does not contain a valid room code.";
+    setStatus(
+      "This invitation is missing a valid 8-character room code. Ask the host for a new link.",
+      "error"
+    );
     return;
   }
 
   try {
+    setStatus("Checking whether this watch party is still available…", "progress");
     const response = await fetch(`${apiOrigin()}/api/sini/rooms/${code}/meta`);
     const result = await response.json();
     if (!response.ok) {
@@ -69,15 +100,22 @@ async function loadRoom() {
     }
     roomMediaUrl = safeMediaUrl(result.room.media?.url);
     if (!roomMediaUrl) {
-      throw new Error("That room does not have a valid watch link.");
+      throw new Error(
+        "This party has no valid watch link. Ask the host to start a new room."
+      );
     }
+    roomPlatformName = String(result.room.media.platform || "the video");
     const count = Number(result.participantCount ?? 0);
     elements.description.textContent = `${result.room.media.title} on ${
       result.room.media.platform
     } · ${count} ${count === 1 ? "person is" : "people are"} already inside.`;
+    elements.openButtonLabel.textContent = `Join party and open ${roomPlatformName}`;
+    roomReady = true;
     elements.openButton.disabled = false;
+    showReadyStatus();
   } catch (error) {
-    elements.status.textContent = error.message;
+    roomReady = false;
+    setStatus(error.message, "error");
     elements.openButton.disabled = true;
   }
 }
@@ -87,19 +125,30 @@ window.addEventListener("message", (event) => {
     return;
   }
   if (event.data?.type === "SINI_EXTENSION_READY") {
-    elements.status.textContent = "Sini is installed and ready.";
+    extensionReady = true;
+    if (roomReady && !joinPending) {
+      showReadyStatus();
+    }
   }
   if (event.data?.type === "SINI_JOIN_RESULT") {
+    joinPending = false;
     if (event.data.ok) {
-      elements.status.textContent = roomMediaUrl
-        ? "You’re in. Opening the shared title…"
-        : "You’re in. Open the shared title from Sini.";
+      setStatus(
+        roomMediaUrl
+          ? `Joined. Opening ${roomPlatformName} now…`
+          : "Joined. Open the shared title from Sini.",
+        "success"
+      );
       elements.fallback.hidden = true;
       if (roomMediaUrl) {
         setTimeout(() => location.assign(roomMediaUrl), 300);
       }
     } else {
-      elements.status.textContent = event.data.error ?? "Sini could not join the room.";
+      setStatus(
+        event.data.error ??
+          "Sini could not join this room. Check the code and try again.",
+        "error"
+      );
       elements.openButton.disabled = false;
     }
   }
@@ -112,14 +161,15 @@ elements.openButton.addEventListener("click", () => {
     .trim()
     .slice(0, 24);
   if (!displayName) {
-    elements.status.textContent = "Choose a display name before joining.";
+    setStatus("Enter your name so everyone knows who joined.", "error");
     elements.displayName.focus();
     return;
   }
 
   localStorage.setItem("siniDisplayName", displayName);
+  joinPending = true;
   elements.openButton.disabled = true;
-  elements.status.textContent = "Opening Sini…";
+  setStatus("Joining the party and preparing the shared video…", "progress");
   window.postMessage(
     {
       type: "SINI_JOIN_REQUEST",
@@ -130,8 +180,15 @@ elements.openButton.addEventListener("click", () => {
   );
 
   setTimeout(() => {
-    if (elements.status.textContent === "Opening Sini…") {
-      elements.status.textContent = "Sini did not answer this invitation.";
+    if (
+      elements.status.textContent ===
+      "Joining the party and preparing the shared video…"
+    ) {
+      joinPending = false;
+      setStatus(
+        "Sini did not answer. Install or enable the extension, reload this page, and try again.",
+        "error"
+      );
       elements.fallback.hidden = false;
       elements.openButton.disabled = false;
     }

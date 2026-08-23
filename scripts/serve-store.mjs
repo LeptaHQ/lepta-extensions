@@ -41,14 +41,19 @@ const MIME_TYPES = {
   ".zip": "application/zip"
 };
 
-function setSecurityHeaders(response) {
+function setSecurityHeaders(response, allowSameOriginFrames = false) {
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors ${
+      allowSameOriginFrames ? "'self'" : "'none'"
+    }`
   );
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("X-Frame-Options", "DENY");
+  response.setHeader(
+    "X-Frame-Options",
+    allowSameOriginFrames ? "SAMEORIGIN" : "DENY"
+  );
 }
 
 function sendJson(response, status, value) {
@@ -58,6 +63,37 @@ function sendJson(response, status, value) {
     "Content-Length": Buffer.byteLength(body)
   });
   response.end(body);
+}
+
+function parseByteRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(value ?? ""));
+  if (!match || (!match[1] && !match[2])) {
+    return null;
+  }
+
+  let start;
+  let end;
+  if (!match[1]) {
+    const suffixLength = Number(match[2]);
+    if (!Number.isInteger(suffixLength) || suffixLength <= 0) {
+      return null;
+    }
+    start = Math.max(0, size - suffixLength);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] ? Number(match[2]) : size - 1;
+  }
+  if (
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    start >= size ||
+    end < start
+  ) {
+    return null;
+  }
+  return { start, end: Math.min(end, size - 1) };
 }
 
 async function serveFile(request, response, pathname) {
@@ -81,8 +117,40 @@ async function serveFile(request, response, pathname) {
       return;
     }
 
+    const extension = extname(filePath);
+    const contentType = MIME_TYPES[extension] ?? "application/octet-stream";
+    if (extension === ".mp4" && request.headers.range) {
+      const range = parseByteRange(request.headers.range, fileStats.size);
+      if (!range) {
+        response.writeHead(416, {
+          "Content-Range": `bytes */${fileStats.size}`
+        });
+        response.end();
+        return;
+      }
+      response.writeHead(206, {
+        "Accept-Ranges": "bytes",
+        "Content-Type": contentType,
+        "Content-Length": range.end - range.start + 1,
+        "Content-Range": `bytes ${range.start}-${range.end}/${fileStats.size}`,
+        "Cache-Control": "no-store"
+      });
+      if (request.method === "HEAD") {
+        response.end();
+        return;
+      }
+      createReadStream(filePath, range)
+        .on("error", (error) => {
+          console.error(`Could not read ${filePath}.`, error);
+          response.destroy(error);
+        })
+        .pipe(response);
+      return;
+    }
+
     response.writeHead(200, {
-      "Content-Type": MIME_TYPES[extname(filePath)] ?? "application/octet-stream",
+      ...(extension === ".mp4" ? { "Accept-Ranges": "bytes" } : {}),
+      "Content-Type": contentType,
       "Content-Length": fileStats.size,
       "Cache-Control": "no-store"
     });
@@ -110,7 +178,7 @@ async function serveFile(request, response, pathname) {
 }
 
 const server = createServer(async (request, response) => {
-  setSecurityHeaders(response);
+  setSecurityHeaders(response, request.url?.startsWith("/extensions/"));
 
   if (!["GET", "HEAD"].includes(request.method)) {
     response.setHeader("Allow", "GET, HEAD");

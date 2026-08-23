@@ -259,12 +259,7 @@
 
   function expectedPosition(playback, clientNow, clockOffset = 0) {
     const position = Math.max(0, finiteNumber(playback?.position));
-    if (
-      !playback ||
-      playback.paused !== false ||
-      playback.buffering ||
-      playback.ad
-    ) {
+    if (!playback || playback.paused !== false) {
       return position;
     }
 
@@ -282,7 +277,7 @@
     if (!local || !remote) {
       return { kind: "unavailable", commands: [] };
     }
-    if (local.ad || local.buffering || remote.ad || remote.buffering) {
+    if (local.ad) {
       return { kind: "hold", commands: [] };
     }
 
@@ -303,6 +298,34 @@
       drift: finiteNumber(local.position) - target,
       commands
     };
+  }
+
+  function isDirectPlaybackEvent(event) {
+    return ["play", "pause", "seeking", "ratechange"].includes(event);
+  }
+
+  function shouldPublishPlayback({
+    event,
+    canControl,
+    self,
+    room,
+    playback
+  }) {
+    if (!canControl || !playback || playback.ad) {
+      return false;
+    }
+
+    if (isDirectPlaybackEvent(event)) {
+      return true;
+    }
+    if (playback.buffering) {
+      return false;
+    }
+
+    const currentPublisher = room?.playback?.memberId;
+    return currentPublisher
+      ? currentPublisher === self?.memberId
+      : self?.isHost === true;
   }
 
   function estimateClockOffset(samples) {
@@ -335,7 +358,10 @@
         (candidate?.visible ? 1_000_000 : 0) +
         Math.min(area, 999_999) +
         (finiteNumber(candidate?.duration) > 60 ? 50_000 : 0) +
-        (finiteNumber(candidate?.readyState) >= 2 ? 20_000 : 0);
+        (finiteNumber(candidate?.readyState) >= 2 ? 20_000 : 0) +
+        (candidate?.paused === false ? 10_000 : 0) -
+        (candidate?.ended ? 500_000 : 0) -
+        (candidate?.adLike ? 2_000_000 : 0);
       if (score > bestScore) {
         bestScore = score;
         bestIndex = index;
@@ -352,6 +378,7 @@
     cleanText,
     estimateClockOffset,
     expectedPosition,
+    isDirectPlaybackEvent,
     isRoomCode,
     mediaKey,
     normalizeMediaUrl,
@@ -361,6 +388,7 @@
     sameMedia,
     sanitizeApiOrigin,
     sanitizeDisplayName,
+    shouldPublishPlayback,
     selectPrimaryVideo
   });
 })(globalThis);

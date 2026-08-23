@@ -16,12 +16,36 @@
         preload="auto"
         src="./flower-cc0.mp4"
       ></video>
+      <div id="web-player-app">
+        <div
+          class="player-timeline"
+          role="slider"
+          aria-label="Playback timeline"
+        >
+          <span
+            id="adBreakMarker"
+            class="AdBreakMarker"
+            data-automationid="ad-break"
+            aria-label="Ad break"
+          ></span>
+        </div>
+        <div id="adMarker" data-automationid="ad-break-overlay" hidden>
+          Advertisement · 0:15
+        </div>
+        <button
+          id="togglePlayback"
+          class="PlayButton"
+          data-automationid="play-pause"
+          type="button"
+        >
+          Play
+        </button>
+      </div>
       <div class="title-card">
         <span>Sini test screening</span>
         <h1>The Last Light</h1>
         <p>A deterministic local player used only for extension smoke tests.</p>
       </div>
-      <button id="togglePlayback" type="button">Play</button>
     </main>
     <script src="./sini-player.js"></script>
   </body>

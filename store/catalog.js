@@ -65,11 +65,11 @@ export const extensions = Object.freeze([
   {
     id: "sini",
     name: "Sini",
-    version: "1.0.0",
+    version: "1.0.5",
     category: "Watch together",
     status: "Available",
-    accent: "#ff5f8f",
-    accentRgb: "255 95 143",
+    accent: "#ef4444",
+    accentRgb: "239 68 68",
     tagline: "The distance doesn’t get a seat.",
     description:
       "Create a synchronized watch party with a code or link, live chat, reactions, host controls, and a shared countdown.",

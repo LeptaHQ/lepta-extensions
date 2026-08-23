@@ -8,7 +8,7 @@ const SIZES = [16, 32, 48, 128];
 const SCALE = 4;
 const COLORS = {
   background: [9, 8, 15, 255],
-  pink: [255, 95, 143, 255],
+  red: [239, 68, 68, 255],
   violet: [141, 124, 255, 255],
   mint: [94, 230, 196, 255],
   white: [255, 250, 252, 190],
@@ -102,7 +102,7 @@ function samplePixel(x, y, size) {
       [size * 0.41, size * 0.69]
     ])
   ) {
-    return COLORS.pink;
+    return COLORS.red;
   }
   return COLORS.background;
 }

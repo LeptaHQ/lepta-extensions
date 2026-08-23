@@ -1,7 +1,7 @@
 SINI — CHROME WEB STORE SUBMISSION
 
 UPLOAD FILE
-dist/sini-chrome-web-store/sini-1.0.0.zip
+dist/sini-chrome-web-store/sini-1.0.5.zip
 
 NAME
 Sini — Watch Together
@@ -10,7 +10,7 @@ SUMMARY
 Create synchronized watch parties with shareable rooms, playback controls, chat, reactions, and countdowns.
 
 CATEGORY
-Fun
+Entertainment
 
 LANGUAGE
 English
@@ -77,7 +77,7 @@ Disclose these categories:
 • Personally identifiable information — a user may choose a real name as their display name.
 • Personal communications — room chat messages.
 • Web history — the current supported watch-page URL is shared as room media metadata; no browsing history is retained.
-• User activity — playback position, play/pause state, speed, buffering/ad status, presence, and reactions.
+• User activity — playback position, play/pause state, speed, presence, and reactions.
 • Website content — the supported title, platform, and watch URL needed to identify the shared media.
 
 Data-use certifications:

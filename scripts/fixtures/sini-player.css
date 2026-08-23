@@ -34,6 +34,45 @@ video {
   background: #10101a;
 }
 
+#web-player-app {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.player-timeline {
+  position: absolute;
+  right: 150px;
+  bottom: 45px;
+  left: 32px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#adBreakMarker {
+  position: absolute;
+  top: -2px;
+  left: 64%;
+  width: 5px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ef4444;
+}
+
+#adMarker {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .title-card {
   position: absolute;
   bottom: 90px;
@@ -43,7 +82,7 @@ video {
 }
 
 .title-card span {
-  color: #ff5f8f;
+  color: #ef4444;
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.15em;
@@ -71,6 +110,7 @@ video {
   border: 0;
   border-radius: 999px;
   color: #16070d;
-  background: #ff5f8f;
+  background: #ef4444;
   font: 800 12px/1 inherit;
+  pointer-events: auto;
 }

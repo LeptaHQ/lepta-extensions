@@ -62,17 +62,26 @@
           type="button"
           disabled
         >
-          Open Sini and join
+          <span id="openSiniButtonLabel">Join party and open the video</span>
           <span aria-hidden="true">→</span>
         </button>
 
-        <p class="join-status" id="joinStatus" role="status" aria-live="polite">
-          Sini opens beside your browser.
+        <p
+          class="join-status"
+          id="joinStatus"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-tone="progress"
+        >
+          Checking this room and your Sini installation…
         </p>
 
         <div class="join-fallback" id="joinFallback" hidden>
-          <strong>Sini is not installed yet.</strong>
-          <p>Add it to Chrome, then open this invitation again.</p>
+          <strong>Sini did not answer.</strong>
+          <p>
+            Install or enable the extension, reload this page, then try again.
+          </p>
           <a class="button secondary" href="./detail.html?id=sini">Get Sini</a>
         </div>
 

@@ -1,6 +1,24 @@
 (function initializeSiniContent() {
+  const INVALIDATED_CONTEXT_MESSAGE = "Extension context invalidated.";
+
+  function isInvalidatedContextError(error) {
+    return error?.message === INVALIDATED_CONTEXT_MESSAGE;
+  }
+
   if (globalThis.__siniContentLoaded) {
-    void chrome.runtime.sendMessage({ type: "SINI_CONTENT_READY" }).catch(() => {});
+    try {
+      void chrome.runtime
+        .sendMessage({ type: "SINI_CONTENT_READY" })
+        .catch((error) => {
+          if (!isInvalidatedContextError(error)) {
+            console.warn("Sini could not notify its background service.", error);
+          }
+        });
+    } catch (error) {
+      if (!isInvalidatedContextError(error)) {
+        throw error;
+      }
+    }
     return;
   }
   globalThis.__siniContentLoaded = true;
@@ -9,29 +27,179 @@
   let currentVideo = null;
   let currentUrl = location.href;
   let buffering = false;
-  let suppressUntil = 0;
+  let lastAdState = false;
   let scanScheduled = false;
+  let scanTimer = null;
   let partyActive = false;
   let overlayShadow = null;
+  let overlayHost = null;
+  let mutationObserver = null;
+  let disposed = false;
+  let playbackApplyChain = Promise.resolve();
+  let remotePlaybackIntent = 0;
+  let remoteWantsPaused = true;
   const videoListeners = [];
+  const expectedRemoteEchoes = new Map();
+  const recurringTimers = [];
+  const scheduledTimers = new Set();
+  const HULU_AD_CANDIDATES =
+    '#web-player-app [data-testid*="ad-break" i], #web-player-app [data-testid*="ad-overlay" i], #web-player-app [data-testid*="ad-timer" i], #web-player-app [data-testid*="ad-countdown" i], #web-player-app [data-automationid*="ad-break" i], #web-player-app [data-automationid*="ad-overlay" i], #web-player-app [data-automationid*="ad-timer" i], #web-player-app [data-automationid*="ad-countdown" i], #web-player-app [class*="adbreak" i], #web-player-app [class*="ad-break" i], #web-player-app [class*="adoverlay" i], #web-player-app [class*="ad-overlay" i], #web-player-app [class*="adtimer" i], #web-player-app [class*="ad-timer" i], #web-player-app [class*="adcountdown" i], #web-player-app [class*="ad-countdown" i]';
+  const HULU_TIMELINE_CONTEXT =
+    '#web-player-app [role="slider"], #web-player-app [role="progressbar"], #web-player-app [class*="marker" i], #web-player-app [class*="tick" i], #web-player-app [class*="segment" i], #web-player-app [class*="cue" i], #web-player-app [class*="avail" i], #web-player-app [class*="scrub" i], #web-player-app [class*="progress" i], #web-player-app [class*="timeline" i], #web-player-app [class*="seek" i], #web-player-app [data-testid*="progress" i], #web-player-app [data-automationid*="progress" i], #web-player-app [data-automationid*="scrub" i]';
+  const HULU_AD_VIDEO_CONTEXT =
+    '#web-player-app [class*="adplayer" i], #web-player-app [class*="ad-video" i], #web-player-app [data-automationid*="ad-player" i], #web-player-app [data-testid*="ad-player" i]';
+  const HULU_PLAY_CONTROLS =
+    '#web-player-app [class*="playbutton" i], #web-player-app [aria-label="play" i], #web-player-app [title="play" i], #web-player-app [data-automationid*="play-pause" i]';
+  const HULU_PAUSE_CONTROLS =
+    '#web-player-app [class*="pausebutton" i], #web-player-app [aria-label="pause" i], #web-player-app [title="pause" i], #web-player-app [data-automationid*="play-pause" i]';
+
+  function schedule(callback, delay) {
+    if (disposed) {
+      return null;
+    }
+    const timer = setTimeout(() => {
+      scheduledTimers.delete(timer);
+      if (!disposed) {
+        callback();
+      }
+    }, delay);
+    scheduledTimers.add(timer);
+    return timer;
+  }
+
+  function dispose() {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
+    remotePlaybackIntent += 1;
+    partyActive = false;
+    scanScheduled = false;
+    scanTimer = null;
+    mutationObserver?.disconnect();
+    mutationObserver = null;
+    for (const timer of recurringTimers) {
+      clearInterval(timer);
+    }
+    recurringTimers.length = 0;
+    for (const timer of scheduledTimers) {
+      clearTimeout(timer);
+    }
+    scheduledTimers.clear();
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    removeVideoListeners();
+    expectedRemoteEchoes.clear();
+    currentVideo = null;
+    overlayHost?.remove();
+    overlayHost = null;
+    overlayShadow = null;
+  }
 
   function supportedPlatform() {
     return core.platformForUrl(location.href);
   }
 
-  function isVisible(video) {
-    const rect = video.getBoundingClientRect();
-    const style = getComputedStyle(video);
-    return (
-      rect.width > 0 &&
-      rect.height > 0 &&
-      style.display !== "none" &&
-      style.visibility !== "hidden"
+  function isVisible(element) {
+    if (
+      !element?.isConnected ||
+      element.hidden ||
+      element.getAttribute("aria-hidden") === "true" ||
+      (typeof element.checkVisibility === "function" &&
+        !element.checkVisibility())
+    ) {
+      return false;
+    }
+
+    for (
+      let current = element;
+      current && current.nodeType === Node.ELEMENT_NODE;
+      current = current.parentElement
+    ) {
+      const style = getComputedStyle(current);
+      if (
+        style.display === "none" ||
+        ["hidden", "collapse"].includes(style.visibility) ||
+        Number.parseFloat(style.opacity) === 0
+      ) {
+        return false;
+      }
+    }
+
+    const rect = element.getBoundingClientRect();
+    return rect.width > 1 && rect.height > 1;
+  }
+
+  function hasVisibleAdMarker(selector) {
+    return [...document.querySelectorAll(selector)].some(isVisible);
+  }
+
+  function hasActiveHuluAdMarker() {
+    return [...document.querySelectorAll(HULU_AD_CANDIDATES)].some(
+      (element) => {
+        if (!isVisible(element) || element.closest(HULU_TIMELINE_CONTEXT)) {
+          return false;
+        }
+        const rect = element.getBoundingClientRect();
+        if (rect.width < 24 || rect.height < 12) {
+          return false;
+        }
+
+        const text = core.cleanText(
+          [
+            element.textContent,
+            element.getAttribute("aria-label"),
+            element.getAttribute("title")
+          ].join(" "),
+          240
+        );
+        const identity = [
+          element.className,
+          element.getAttribute("data-testid"),
+          element.getAttribute("data-automationid")
+        ]
+          .join(" ")
+          .toLowerCase();
+        const hasAdCopy =
+          /\b(?:ad|ads|advertisement|commercial|sponsored)\b/i.test(text);
+        const hasCountdown = /\b\d{1,2}:\d{2}\b/.test(text);
+        const isTimedAdControl =
+          /ad[-_\s]?(?:overlay|timer|countdown)/i.test(identity);
+        return hasAdCopy || (hasCountdown && isTimedAdControl);
+      }
     );
+  }
+
+  function lacksFutureData() {
+    return Boolean(
+      currentVideo &&
+        currentVideo.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
+    );
+  }
+
+  function isActivelyBuffering() {
+    return Boolean(
+      buffering && currentVideo && !currentVideo.paused && lacksFutureData()
+    );
+  }
+
+  function setBuffering(nextBuffering) {
+    if (buffering === nextBuffering) {
+      return;
+    }
+    buffering = nextBuffering;
+    void send({
+      type: "SINI_LOCAL_STATUS",
+      status: buffering ? "buffering" : "connected",
+      clearError: !buffering
+    });
+    if (!buffering) {
+      reportPlayback("buffering-ended");
+    }
   }
 
   function selectVideo() {
     const videos = [...document.querySelectorAll("video")];
+    const isHulu = supportedPlatform()?.id === "hulu";
     const index = core.selectPrimaryVideo(
       videos.map((video) => {
         const rect = video.getBoundingClientRect();
@@ -40,56 +208,86 @@
           width: rect.width,
           height: rect.height,
           duration: video.duration,
-          readyState: video.readyState
+          readyState: video.readyState,
+          paused: video.paused,
+          ended: video.ended,
+          adLike: isHulu && Boolean(video.closest(HULU_AD_VIDEO_CONTEXT))
         };
       })
     );
     return index >= 0 ? videos[index] : null;
   }
 
+  function clickHuluPlaybackControl(desiredPaused) {
+    if (!["hulu", "fixture"].includes(supportedPlatform()?.id)) {
+      return false;
+    }
+    const selector = desiredPaused ? HULU_PAUSE_CONTROLS : HULU_PLAY_CONTROLS;
+    const match = [...document.querySelectorAll(selector)].find(isVisible);
+    const control = match?.closest("button, [role='button']") ?? match;
+    if (!control || !isVisible(control)) {
+      return false;
+    }
+    control.click();
+    return true;
+  }
+
+  function scheduleHuluControlFallback(video, intent, desiredPaused) {
+    schedule(
+      () => {
+        if (
+          currentVideo === video &&
+          intent === remotePlaybackIntent &&
+          remoteWantsPaused === desiredPaused &&
+          video.paused !== desiredPaused
+        ) {
+          const eventName = desiredPaused ? "pause" : "play";
+          const expectation = expectRemoteEcho(
+            eventName,
+            () => currentVideo === video && video.paused === desiredPaused,
+            400
+          );
+          if (!clickHuluPlaybackControl(desiredPaused)) {
+            cancelRemoteEcho(eventName, expectation);
+          }
+        }
+      },
+      desiredPaused ? 120 : 350
+    );
+  }
+
   function detectAd() {
     const platform = supportedPlatform()?.id;
     if (platform === "youtube") {
-      return Boolean(
-        document.querySelector(
-          ".ad-showing, .ytp-ad-player-overlay, .ytp-ad-text, .video-ads"
-        )
+      return hasVisibleAdMarker(
+        "#movie_player.ad-showing, .html5-video-player.ad-showing, .ytp-ad-player-overlay, .ytp-ad-text"
       );
     }
     if (platform === "netflix") {
-      return Boolean(
-        document.querySelector(
-          '[data-uia*="ad-"], [data-uia="player-ad-break"], [class*="adBreak"]'
-        )
+      return hasVisibleAdMarker(
+        '[data-uia="player-ad-break"], [data-uia="advisory-ad"], [class*="adBreak"]'
       );
     }
     if (platform === "disney") {
-      return Boolean(
-        document.querySelector(
-          '[data-testid*="ad-"], [class*="ad-break"], [class*="adBreak"]'
-        )
+      return hasVisibleAdMarker(
+        '[data-testid*="ad-break"], [data-testid*="ad-overlay"], [class*="ad-break"], [class*="adBreak"]'
       );
     }
     if (platform === "prime") {
-      return Boolean(
-        document.querySelector(
-          ".atvwebplayersdk-ad-timer, .atvwebplayersdk-ad-overlay, [class*='adBreak']"
-        )
+      return hasVisibleAdMarker(
+        ".atvwebplayersdk-ad-timer, .atvwebplayersdk-ad-overlay, [class*='adBreak']"
       );
     }
     if (platform === "hulu") {
-      return Boolean(
-        document.querySelector(
-          '[data-testid*="ad-"], [class*="AdBreak"], [class*="ad-break"]'
-        )
-      );
+      return hasActiveHuluAdMarker();
     }
     if (platform === "max") {
-      return Boolean(
-        document.querySelector(
-          '[data-testid*="ad-"], [class*="adBreak"], [class*="AdBreak"]'
-        )
+      return hasVisibleAdMarker(
+        '[data-testid*="ad-break"], [data-testid*="ad-overlay"], [data-testid*="ad-timer"], [class*="adBreak"], [class*="AdBreak"]'
       );
+    }
+    if (platform === "fixture") {
+      return hasActiveHuluAdMarker();
     }
     return false;
   }
@@ -106,7 +304,7 @@
       rate: Number.isFinite(currentVideo.playbackRate)
         ? currentVideo.playbackRate
         : 1,
-      buffering,
+      buffering: isActivelyBuffering(),
       ad: detectAd()
     };
   }
@@ -126,8 +324,73 @@
     };
   }
 
-  function send(message) {
-    return chrome.runtime.sendMessage(message).catch(() => null);
+  async function send(message) {
+    if (disposed) {
+      return null;
+    }
+    try {
+      if (!chrome.runtime?.id) {
+        dispose();
+        return null;
+      }
+      return await chrome.runtime.sendMessage(message);
+    } catch (error) {
+      if (isInvalidatedContextError(error)) {
+        dispose();
+      } else {
+        console.warn("Sini could not reach its background service.", error);
+      }
+      return null;
+    }
+  }
+
+  function expectRemoteEcho(eventName, matches, timeout = 600) {
+    const expectation = {
+      expiresAt: Date.now() + timeout,
+      matches
+    };
+    const pending = expectedRemoteEchoes.get(eventName) ?? [];
+    expectedRemoteEchoes.set(eventName, [...pending, expectation].slice(-4));
+    return expectation;
+  }
+
+  function cancelRemoteEcho(eventName, expectation) {
+    const pending = expectedRemoteEchoes.get(eventName) ?? [];
+    const remaining = pending.filter((entry) => entry !== expectation);
+    if (remaining.length) {
+      expectedRemoteEchoes.set(eventName, remaining);
+    } else {
+      expectedRemoteEchoes.delete(eventName);
+    }
+  }
+
+  function consumeRemoteEcho(eventName) {
+    const now = Date.now();
+    const pending = (expectedRemoteEchoes.get(eventName) ?? []).filter(
+      ({ expiresAt }) => expiresAt >= now
+    );
+    const matchIndex = pending.findIndex(({ matches }) => {
+      try {
+        return matches();
+      } catch {
+        return false;
+      }
+    });
+    if (matchIndex < 0) {
+      if (pending.length) {
+        expectedRemoteEchoes.set(eventName, pending);
+      } else {
+        expectedRemoteEchoes.delete(eventName);
+      }
+      return false;
+    }
+    pending.splice(matchIndex, 1);
+    if (pending.length) {
+      expectedRemoteEchoes.set(eventName, pending);
+    } else {
+      expectedRemoteEchoes.delete(eventName);
+    }
+    return true;
   }
 
   function reportPlayback(event) {
@@ -163,37 +426,51 @@
   }
 
   function bindVideo(video) {
+    if (disposed) {
+      return;
+    }
     if (video === currentVideo) {
       return;
     }
 
     removeVideoListeners();
+    expectedRemoteEchoes.clear();
     currentVideo = video;
+    remotePlaybackIntent += 1;
+    remoteWantsPaused = currentVideo?.paused ?? true;
     buffering = false;
     if (!currentVideo) {
+      lastAdState = false;
       void send({ type: "SINI_CONTENT_READY", media: null });
       return;
     }
+    lastAdState = detectAd();
 
     for (const eventName of ["play", "pause", "seeking", "ratechange"]) {
       listen(currentVideo, eventName, () => {
-        if (Date.now() >= suppressUntil && !(eventName === "pause" && buffering)) {
+        if (eventName === "play") {
+          void send({
+            type: "SINI_LOCAL_STATUS",
+            status: isActivelyBuffering() ? "buffering" : "connected",
+            clearError: true
+          });
+        }
+        if (!consumeRemoteEcho(eventName)) {
           reportPlayback(eventName);
         }
       });
     }
     for (const eventName of ["waiting", "stalled"]) {
       listen(currentVideo, eventName, () => {
-        buffering = true;
-        void send({ type: "SINI_LOCAL_STATUS", status: "buffering" });
+        if (!currentVideo.paused && lacksFutureData()) {
+          setBuffering(true);
+        }
       });
     }
-    for (const eventName of ["playing", "canplay"]) {
+    for (const eventName of ["playing", "canplay", "canplaythrough", "progress"]) {
       listen(currentVideo, eventName, () => {
-        const wasBuffering = buffering;
-        buffering = false;
-        if (wasBuffering) {
-          reportPlayback("buffering-ended");
+        if (buffering && !lacksFutureData()) {
+          setBuffering(false);
         }
       });
     }
@@ -201,10 +478,17 @@
     void send({ type: "SINI_CONTENT_READY", media: mediaInfo() }).then((result) => {
       partyActive = result?.active === true;
     });
+    if (lastAdState) {
+      void send({ type: "SINI_LOCAL_STATUS", status: "ad" });
+    }
   }
 
   function scanForVideo() {
     scanScheduled = false;
+    scanTimer = null;
+    if (disposed) {
+      return;
+    }
     if (!supportedPlatform()) {
       bindVideo(null);
       return;
@@ -213,11 +497,36 @@
   }
 
   function scheduleScan() {
-    if (scanScheduled) {
+    if (disposed || scanScheduled) {
       return;
     }
     scanScheduled = true;
-    setTimeout(scanForVideo, 500);
+    scanTimer = schedule(scanForVideo, 500);
+  }
+
+  function checkAdTransition() {
+    if (disposed || !currentVideo) {
+      return;
+    }
+    const ad = detectAd();
+    if (ad === lastAdState) {
+      return;
+    }
+    lastAdState = ad;
+    void send({
+      type: "SINI_LOCAL_STATUS",
+      status: ad ? "ad" : "connected"
+    });
+    reportPlayback(ad ? "ad-started" : "ad-ended");
+  }
+
+  function checkBufferingTransition() {
+    if (
+      buffering &&
+      (!currentVideo || currentVideo.paused || !lacksFutureData())
+    ) {
+      setBuffering(false);
+    }
   }
 
   function ensureOverlay() {
@@ -235,6 +544,7 @@
       pointerEvents: "none"
     });
     (document.documentElement || document.body).append(host);
+    overlayHost = host;
     overlayShadow = host.attachShadow({ mode: "closed" });
 
     const style = document.createElement("style");
@@ -263,8 +573,8 @@
       .countdown small {
         display: block;
         margin-top: 14px;
-        color: #ff6e9d;
-        font-size: 14px;
+        color: #ff6464;
+        font-size: 16px;
         letter-spacing: .18em;
         text-align: center;
         text-transform: uppercase;
@@ -285,7 +595,7 @@
     reaction.textContent = emoji;
     reaction.style.right = `${30 + Math.round(Math.random() * 80)}px`;
     ensureOverlay().append(reaction);
-    setTimeout(() => reaction.remove(), 1_900);
+    schedule(() => reaction.remove(), 1_900);
   }
 
   function showCountdown(targetAt, clockOffset, startedBy) {
@@ -293,7 +603,9 @@
     countdown.className = "countdown";
     const value = document.createElement("div");
     const label = document.createElement("small");
-    label.textContent = `${core.cleanText(startedBy, 24) || "Someone"} pressed play`;
+    label.textContent = `${
+      core.cleanText(startedBy, 24) || "Someone"
+    } started a synchronized countdown`;
     value.append(label);
     countdown.append(value);
     ensureOverlay().append(countdown);
@@ -305,27 +617,33 @@
         value.firstChild?.remove();
         value.prepend(document.createTextNode("PLAY"));
         if (currentVideo && !detectAd() && !buffering) {
-          suppressUntil = Date.now() + 1_200;
+          const expectedPlay = expectRemoteEcho(
+            "play",
+            () => currentVideo && !currentVideo.paused,
+            2_000
+          );
           void currentVideo
             .play()
             .then(() => {
-              setTimeout(() => reportPlayback("countdown-start"), 1_300);
+              schedule(() => reportPlayback("countdown-start"), 1_300);
             })
             .catch(() => {
+              cancelRemoteEcho("play", expectedPlay);
               void send({
                 type: "SINI_LOCAL_STATUS",
                 status: "play-blocked",
-                message: "Press play once so Sini can control this player."
+                message:
+                  "Press Play once on the video so Chrome allows Sini to synchronize it."
               });
             });
         }
-        setTimeout(() => countdown.remove(), 700);
+        schedule(() => countdown.remove(), 700);
         return;
       }
       const number = Math.max(1, Math.ceil(milliseconds / 1_000));
       value.firstChild?.remove();
       value.prepend(document.createTextNode(String(number)));
-      setTimeout(update, Math.min(120, milliseconds));
+      schedule(update, Math.min(120, milliseconds));
     };
     update();
   }
@@ -338,6 +656,8 @@
       return { status: "different-media" };
     }
 
+    const intent = ++remotePlaybackIntent;
+    remoteWantsPaused = message.playback?.paused !== false;
     const local = playbackState();
     const plan = core.reconcilePlayback(
       local,
@@ -350,30 +670,90 @@
       return { status: plan.kind };
     }
 
-    if (plan.commands.length > 0) {
-      suppressUntil = Date.now() + 1_400;
-    }
     for (const command of plan.commands) {
       if (command.type === "rate") {
+        expectRemoteEcho(
+          "ratechange",
+          () =>
+            currentVideo &&
+            Math.abs(currentVideo.playbackRate - command.value) < 0.01
+        );
         currentVideo.playbackRate = command.value;
       } else if (command.type === "seek") {
         const maximum = Number.isFinite(currentVideo.duration)
           ? Math.max(0, currentVideo.duration - 0.1)
           : command.value;
-        currentVideo.currentTime = Math.max(0, Math.min(command.value, maximum));
+        const target = Math.max(0, Math.min(command.value, maximum));
+        expectRemoteEcho(
+          "seeking",
+          () => currentVideo && Math.abs(currentVideo.currentTime - target) < 0.75
+        );
+        currentVideo.currentTime = target;
       } else if (command.type === "pause") {
-        currentVideo.pause();
+        const video = currentVideo;
+        expectRemoteEcho(
+          "pause",
+          () => currentVideo === video && video.paused,
+          250
+        );
+        video.pause();
+        scheduleHuluControlFallback(video, intent, true);
       } else if (command.type === "play") {
+        const video = currentVideo;
+        const expectedPlay = expectRemoteEcho(
+          "play",
+          () => currentVideo === video && !video.paused,
+          2_000
+        );
+        let playRequest;
         try {
-          await currentVideo.play();
-        } catch {
+          playRequest = video.play();
+        } catch (error) {
+          cancelRemoteEcho("play", expectedPlay);
           void send({
             type: "SINI_LOCAL_STATUS",
             status: "play-blocked",
-            message: "Press play once so Sini can control this player."
+            message:
+              error?.name === "NotAllowedError"
+                ? "Press Play once on the video so Chrome allows Sini to synchronize it."
+                : "The video player rejected playback. Press Play on the video, then try again."
           });
           return { status: "play-blocked" };
         }
+        scheduleHuluControlFallback(video, intent, false);
+        void Promise.resolve(playRequest)
+          .then(() => {
+            if (
+              !disposed &&
+              currentVideo === video &&
+              intent !== remotePlaybackIntent &&
+              remoteWantsPaused &&
+              !video.paused
+            ) {
+              const latestIntent = remotePlaybackIntent;
+              expectRemoteEcho("pause", () => video.paused, 250);
+              video.pause();
+              scheduleHuluControlFallback(video, latestIntent, true);
+            }
+          })
+          .catch((error) => {
+            cancelRemoteEcho("play", expectedPlay);
+            if (
+              disposed ||
+              currentVideo !== video ||
+              intent !== remotePlaybackIntent
+            ) {
+              return;
+            }
+            void send({
+              type: "SINI_LOCAL_STATUS",
+              status: "play-blocked",
+              message:
+                error?.name === "NotAllowedError"
+                  ? "Press Play once on the video so Chrome allows Sini to synchronize it."
+                  : "The video player rejected playback. Press Play on the video, then try again."
+            });
+          });
       }
     }
 
@@ -394,7 +774,12 @@
     }
     if (message?.type === "SINI_APPLY_PLAYBACK") {
       partyActive = true;
-      void applyPlayback(message).then(sendResponse);
+      const apply = playbackApplyChain.then(() => applyPlayback(message));
+      playbackApplyChain = apply.catch(() => {});
+      void apply.then(sendResponse, (error) => {
+        console.error("Sini could not apply remote playback.", error);
+        sendResponse({ status: "error", error: error?.message ?? String(error) });
+      });
       return true;
     }
     if (message?.type === "SINI_SHOW_REACTION") {
@@ -408,25 +793,37 @@
     }
   });
 
-  new MutationObserver(scheduleScan).observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-  setInterval(() => {
-    if (location.href !== currentUrl) {
-      currentUrl = location.href;
-      bindVideo(null);
-      scheduleScan();
-    } else if (!currentVideo?.isConnected) {
-      scheduleScan();
-    }
-  }, 1_000);
-  setInterval(() => reportPlayback("snapshot"), 8_000);
-  document.addEventListener("visibilitychange", () => {
+  function handleVisibilityChange() {
     if (!document.hidden) {
       scheduleScan();
       reportPlayback("visible");
     }
+  }
+
+  mutationObserver = new MutationObserver(scheduleScan);
+  mutationObserver.observe(document.documentElement, {
+    childList: true,
+    subtree: true
   });
+  recurringTimers.push(
+    setInterval(() => {
+      if (location.href !== currentUrl) {
+        currentUrl = location.href;
+        bindVideo(null);
+        scheduleScan();
+      } else {
+        const selectedVideo = selectVideo();
+        if (selectedVideo !== currentVideo) {
+          bindVideo(selectedVideo);
+        } else if (!currentVideo?.isConnected) {
+          scheduleScan();
+        }
+      }
+    }, 1_000),
+    setInterval(checkAdTransition, 1_000),
+    setInterval(checkBufferingTransition, 1_000),
+    setInterval(() => reportPlayback("snapshot"), 8_000)
+  );
+  document.addEventListener("visibilitychange", handleVisibilityChange);
   scanForVideo();
 })();

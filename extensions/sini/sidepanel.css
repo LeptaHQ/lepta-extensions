@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --ink: #fffafc;
+  --ink: #fffafa;
   --muted: #aaa4b3;
   --dim: #777180;
   --background: #09080f;
@@ -8,8 +8,8 @@
   --surface-raised: #191621;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.17);
-  --pink: #ff5f8f;
-  --pink-bright: #ff79a4;
+  --red: #ef4444;
+  --red-bright: #ff6464;
   --violet: #8d7cff;
   --mint: #5ee6c4;
   font-family:
@@ -23,18 +23,20 @@
 }
 
 html {
-  min-width: 320px;
+  min-width: 280px;
+  overflow-x: hidden;
   background: var(--background);
 }
 
 body {
-  min-width: 320px;
+  min-width: 280px;
   min-height: 100vh;
+  overflow-x: hidden;
   margin: 0;
   color: var(--ink);
   background:
     radial-gradient(circle at 100% 0, rgba(141, 124, 255, 0.16), transparent 36%),
-    radial-gradient(circle at 0 38%, rgba(255, 95, 143, 0.1), transparent 34%),
+    radial-gradient(circle at 0 38%, rgba(239, 68, 68, 0.1), transparent 34%),
     var(--background);
 }
 
@@ -62,7 +64,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(255, 95, 143, 0.38);
+  outline: 3px solid rgba(239, 68, 68, 0.38);
   outline-offset: 2px;
 }
 
@@ -119,7 +121,7 @@ select:focus-visible {
 
 .brand span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 720;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -131,10 +133,10 @@ select:focus-visible {
   gap: 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 6px 9px;
+  padding: 7px 10px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.035);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 720;
 }
 
@@ -187,7 +189,7 @@ main {
 
 .orbit-two {
   inset: 26%;
-  border-color: rgba(255, 95, 143, 0.36);
+  border-color: rgba(239, 68, 68, 0.36);
   animation: rotate 12s linear infinite reverse;
 }
 
@@ -201,7 +203,7 @@ main {
     var(--surface-raised);
   box-shadow:
     0 30px 70px rgba(0, 0, 0, 0.45),
-    0 0 70px rgba(255, 95, 143, 0.14);
+    0 0 70px rgba(239, 68, 68, 0.14);
 }
 
 .hero-play::after,
@@ -211,13 +213,13 @@ main {
   height: 0;
   border-top: 13px solid transparent;
   border-bottom: 13px solid transparent;
-  border-left: 21px solid var(--pink);
+  border-left: 21px solid var(--red);
   content: "";
 }
 
 .hero-play::after {
   margin: 33px 0 0 39px;
-  filter: drop-shadow(0 0 15px rgba(255, 95, 143, 0.52));
+  filter: drop-shadow(0 0 15px rgba(239, 68, 68, 0.52));
 }
 
 .avatar-dot {
@@ -234,7 +236,7 @@ main {
 .dot-one {
   top: 14%;
   right: 12%;
-  background: var(--pink);
+  background: var(--red);
 }
 
 .dot-two {
@@ -255,8 +257,8 @@ main {
 
 .eyebrow {
   margin: 0 0 9px;
-  color: var(--pink);
-  font-size: 10px;
+  color: var(--red);
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -274,7 +276,7 @@ main {
   max-width: 370px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.62;
 }
 
@@ -282,7 +284,7 @@ main {
   display: block;
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 760;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -302,6 +304,7 @@ main {
 .text-field {
   height: 48px;
   padding: 0 14px;
+  font-size: 14px;
 }
 
 .text-field::placeholder,
@@ -315,14 +318,14 @@ main {
   min-height: 46px;
   border-radius: 13px;
   padding: 0 15px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 790;
 }
 
 .primary-button {
   color: #16070d;
-  background: linear-gradient(135deg, var(--pink-bright), var(--pink));
-  box-shadow: 0 14px 36px rgba(255, 95, 143, 0.2);
+  background: linear-gradient(135deg, var(--red-bright), var(--red));
+  box-shadow: 0 14px 36px rgba(239, 68, 68, 0.2);
 }
 
 .secondary-button {
@@ -357,7 +360,7 @@ main {
   gap: 12px;
   margin: 24px 0 16px;
   color: var(--dim);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -400,7 +403,7 @@ main {
   border-radius: 999px;
   padding: 6px 8px;
   color: var(--dim);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -432,30 +435,44 @@ main {
 .room-code span,
 .room-code i {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 700;
 }
 
 .room-code strong {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.1em;
 }
 
 .room-code i {
-  color: var(--pink);
+  color: var(--red);
 }
 
-.icon-button,
 .more-button {
-  display: grid;
-  width: 36px;
+  display: inline-flex;
+  min-width: 48px;
   height: 36px;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 999px;
+  padding: 0 10px;
   background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  font-weight: 780;
+}
+
+.leave-button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  font-weight: 760;
 }
 
 .now-card {
@@ -466,11 +483,11 @@ main {
   align-items: center;
   gap: 13px;
   min-height: 104px;
-  border: 1px solid rgba(255, 95, 143, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.2);
   border-radius: 20px;
   padding: 16px;
   background:
-    radial-gradient(circle at 0 50%, rgba(255, 95, 143, 0.15), transparent 45%),
+    radial-gradient(circle at 0 50%, rgba(239, 68, 68, 0.15), transparent 45%),
     linear-gradient(135deg, rgba(255, 255, 255, 0.06), transparent),
     var(--surface);
 }
@@ -483,7 +500,7 @@ main {
   border-radius: 12px;
   background:
     radial-gradient(circle at 70% 22%, rgba(255, 255, 255, 0.16), transparent 17%),
-    linear-gradient(150deg, #2e1932, #101019 68%);
+    linear-gradient(150deg, #31191b, #101019 68%);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3);
 }
 
@@ -492,7 +509,7 @@ main {
   height: 0;
   border-top: 8px solid transparent;
   border-bottom: 8px solid transparent;
-  border-left: 13px solid var(--pink);
+  border-left: 13px solid var(--red);
 }
 
 .now-copy {
@@ -501,8 +518,8 @@ main {
 
 .now-copy p {
   margin: 0 0 5px;
-  color: var(--pink);
-  font-size: 9px;
+  color: var(--red);
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -519,7 +536,8 @@ main {
 
 .sync-status {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .watch-actions {
@@ -532,13 +550,13 @@ main {
 
 .section-title h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: -0.02em;
 }
 
 .section-title span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .people-list {
@@ -582,7 +600,7 @@ main {
   border: 2px solid var(--background);
   border-radius: 50%;
   color: #13070d;
-  background: var(--pink);
+  background: var(--red);
   content: "★";
   font-size: 7px;
 }
@@ -591,7 +609,7 @@ main {
   overflow: hidden;
   max-width: 62px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -619,20 +637,21 @@ main {
   height: 32px;
   place-items: center;
   border-radius: 10px;
-  color: var(--pink);
-  background: rgba(255, 95, 143, 0.1);
+  color: var(--red);
+  background: rgba(239, 68, 68, 0.1);
   font-size: 18px;
 }
 
 .control-card strong {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .control-card p {
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .control-card select {
@@ -642,7 +661,7 @@ main {
   outline: 0;
   padding: 7px 8px;
   background: var(--surface-raised);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 720;
 }
 
@@ -656,14 +675,14 @@ main {
   border-radius: 14px;
   color: #ddd8ff;
   background: rgba(141, 124, 255, 0.08);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 760;
 }
 
 .countdown-button span {
-  color: var(--pink);
+  color: var(--red);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
 }
 
@@ -682,25 +701,25 @@ main {
   border-radius: 15px;
   padding: 22px 16px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
 }
 
 .chat-message {
   display: grid;
-  grid-template-columns: 26px 1fr;
-  gap: 8px;
+  grid-template-columns: 30px 1fr;
+  gap: 9px;
 }
 
 .chat-avatar {
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border-radius: 50%;
   color: #0b0910;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 900;
 }
 
@@ -711,19 +730,19 @@ main {
 }
 
 .chat-message strong {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .chat-message time {
   color: var(--dim);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .chat-message p {
   margin: 4px 0 0;
   color: #ded9e3;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -748,12 +767,12 @@ main {
 
 .reaction-row button {
   display: grid;
-  width: 34px;
-  height: 28px;
+  width: 38px;
+  height: 34px;
   place-items: center;
   border-radius: 9px;
   background: transparent;
-  font-size: 16px;
+  font-size: 18px;
   transition:
     transform 120ms ease,
     background 120ms ease;
@@ -771,17 +790,17 @@ main {
 }
 
 .composer input {
-  height: 39px;
+  height: 42px;
   padding: 0 12px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .composer > button {
-  width: 39px;
-  height: 39px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   color: #16070d;
-  background: var(--pink);
+  background: var(--red);
   font-size: 17px;
   font-weight: 900;
 }
@@ -795,24 +814,62 @@ main {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  border: 1px solid rgba(255, 95, 143, 0.28);
+  border: 1px solid rgba(239, 68, 68, 0.28);
   border-radius: 13px;
-  padding: 11px 12px;
-  background: rgba(44, 18, 29, 0.96);
+  padding: 14px;
+  background: rgba(48, 17, 19, 0.96);
   box-shadow: 0 16px 45px rgba(0, 0, 0, 0.34);
 }
 
-.notice p {
+.notice > div {
   flex: 1;
+}
+
+.notice strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--red-bright);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notice p {
   margin: 0;
-  font-size: 10px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .notice button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
   color: var(--muted);
   background: transparent;
   font-size: 16px;
+}
+
+@media (max-width: 360px) {
+  .brand span {
+    display: none;
+  }
+
+  .room-code {
+    gap: 6px;
+    padding: 7px 9px;
+  }
+
+  .room-code > span {
+    display: none;
+  }
+
+  .leave-button {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
 }
 
 .mini-reaction {

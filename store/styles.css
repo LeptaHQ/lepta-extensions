@@ -1131,9 +1131,9 @@ code {
 }
 
 .join-page {
-  --green: #ff5f8f;
-  --green-soft: rgba(255, 95, 143, 0.1);
-  --accent-rgb: 255 95 143;
+  --green: #ef4444;
+  --green-soft: rgba(239, 68, 68, 0.1);
+  --accent-rgb: 239 68 68;
 }
 
 .join-ambient {
@@ -1184,7 +1184,7 @@ code {
   padding: 7px 10px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.03);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 760;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1195,7 +1195,7 @@ code {
   height: 6px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 12px rgba(255, 95, 143, 0.65);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.65);
 }
 
 .join-card h1 {
@@ -1226,7 +1226,7 @@ code {
 
 .invite-code span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -1243,7 +1243,7 @@ code {
   display: block;
   margin-bottom: 8px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1259,6 +1259,7 @@ code {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.04);
   font: inherit;
+  font-size: 15px;
 }
 
 .join-name-input:focus {
@@ -1274,11 +1275,25 @@ code {
 }
 
 .join-status {
-  min-height: 17px;
+  min-height: 20px;
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
   text-align: center;
+}
+
+.join-status[data-tone="progress"] {
+  color: var(--green);
+}
+
+.join-status[data-tone="success"] {
+  color: #baf5e5;
+}
+
+.join-status[data-tone="error"] {
+  color: #ff8a8a;
 }
 
 .join-fallback {
@@ -1290,13 +1305,14 @@ code {
 }
 
 .join-fallback strong {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .join-fallback p {
   margin: 5px 0 12px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .join-fallback .button {
@@ -1306,8 +1322,8 @@ code {
 .join-footnote {
   margin: 26px 0 0;
   color: #73766f;
-  font-size: 10px;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.65;
 }
 
 .join-orbit {
@@ -1417,6 +1433,40 @@ code {
 @keyframes orbit-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-height: 850px) and (min-width: 901px) {
+  .join-main {
+    padding-block: 24px;
+  }
+
+  .join-card {
+    padding: 32px 38px;
+  }
+
+  .join-mark {
+    margin-bottom: 24px;
+  }
+
+  .join-mark img {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+
+  .join-card h1 {
+    margin: 10px 0 14px;
+    font-size: 56px;
+    line-height: 0.95;
+  }
+
+  .invite-code {
+    margin: 20px 0 16px;
+  }
+
+  .join-footnote {
+    margin-top: 18px;
   }
 }
 
