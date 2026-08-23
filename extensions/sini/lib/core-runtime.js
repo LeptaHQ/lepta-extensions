@@ -304,6 +304,14 @@
     return ["play", "pause", "seeking", "ratechange"].includes(event);
   }
 
+  function shareablePlayback(playback) {
+    return {
+      ...playback,
+      buffering: false,
+      ad: false
+    };
+  }
+
   function shouldPublishPlayback({
     event,
     canControl,
@@ -388,6 +396,7 @@
     sameMedia,
     sanitizeApiOrigin,
     sanitizeDisplayName,
+    shareablePlayback,
     shouldPublishPlayback,
     selectPrimaryVideo
   });

@@ -65,7 +65,7 @@ export const extensions = Object.freeze([
   {
     id: "sini",
     name: "Sini",
-    version: "1.0.5",
+    version: "1.0.0",
     category: "Watch together",
     status: "Available",
     accent: "#ef4444",

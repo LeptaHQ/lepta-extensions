@@ -1,7 +1,7 @@
 SINI — CHROME WEB STORE SUBMISSION
 
 UPLOAD FILE
-dist/sini-chrome-web-store/sini-1.0.5.zip
+dist/sini-chrome-web-store/sini-1.0.0.zip
 
 NAME
 Sini — Watch Together

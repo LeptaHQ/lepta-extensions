@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sini — Watch Together",
   "short_name": "Sini",
-  "version": "1.0.5",
+  "version": "1.0.0",
   "minimum_chrome_version": "116",
   "description": "Create a synchronized watch party with a code or link, live chat, and reactions.",
   "permissions": [

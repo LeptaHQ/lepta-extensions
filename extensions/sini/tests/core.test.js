@@ -14,6 +14,7 @@ import {
   reconcilePlayback,
   sameMedia,
   sanitizeApiOrigin,
+  shareablePlayback,
   shouldPublishPlayback,
   selectPrimaryVideo
 } from "../lib/core.js";
@@ -271,6 +272,25 @@ test("publishes direct controls but only the active controller sends snapshots",
       playback: { ...playback, ad: true }
     }),
     false
+  );
+});
+
+test("removes viewer-local flags before publishing room playback", () => {
+  assert.deepEqual(
+    shareablePlayback({
+      position: 42,
+      paused: false,
+      rate: 1,
+      buffering: true,
+      ad: true
+    }),
+    {
+      position: 42,
+      paused: false,
+      rate: 1,
+      buffering: false,
+      ad: false
+    }
   );
 });
 

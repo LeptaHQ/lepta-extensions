@@ -187,9 +187,7 @@
       return;
     }
     buffering = nextBuffering;
-    void send({
-      type: "SINI_LOCAL_STATUS",
-      status: buffering ? "buffering" : "connected",
+    void sendLocalStatus(buffering ? "buffering" : "connected", {
       clearError: !buffering
     });
     if (!buffering) {
@@ -344,6 +342,18 @@
     }
   }
 
+  function sendLocalStatus(status, options = {}) {
+    if (!partyActive) {
+      return Promise.resolve(null);
+    }
+    return send({
+      type: "SINI_LOCAL_STATUS",
+      status,
+      mediaUrl: location.href,
+      ...options
+    });
+  }
+
   function expectRemoteEcho(eventName, matches, timeout = 600) {
     const expectation = {
       expiresAt: Date.now() + timeout,
@@ -449,11 +459,12 @@
     for (const eventName of ["play", "pause", "seeking", "ratechange"]) {
       listen(currentVideo, eventName, () => {
         if (eventName === "play") {
-          void send({
-            type: "SINI_LOCAL_STATUS",
-            status: isActivelyBuffering() ? "buffering" : "connected",
-            clearError: true
-          });
+          void sendLocalStatus(
+            isActivelyBuffering() ? "buffering" : "connected",
+            {
+              clearError: true
+            }
+          );
         }
         if (!consumeRemoteEcho(eventName)) {
           reportPlayback(eventName);
@@ -475,12 +486,16 @@
       });
     }
 
+    const boundVideo = currentVideo;
     void send({ type: "SINI_CONTENT_READY", media: mediaInfo() }).then((result) => {
+      if (currentVideo !== boundVideo) {
+        return;
+      }
       partyActive = result?.active === true;
+      if (partyActive && lastAdState) {
+        void sendLocalStatus("ad");
+      }
     });
-    if (lastAdState) {
-      void send({ type: "SINI_LOCAL_STATUS", status: "ad" });
-    }
   }
 
   function scanForVideo() {
@@ -513,10 +528,7 @@
       return;
     }
     lastAdState = ad;
-    void send({
-      type: "SINI_LOCAL_STATUS",
-      status: ad ? "ad" : "connected"
-    });
+    void sendLocalStatus(ad ? "ad" : "connected");
     reportPlayback(ad ? "ad-started" : "ad-ended");
   }
 
@@ -629,9 +641,7 @@
             })
             .catch(() => {
               cancelRemoteEcho("play", expectedPlay);
-              void send({
-                type: "SINI_LOCAL_STATUS",
-                status: "play-blocked",
+              void sendLocalStatus("play-blocked", {
                 message:
                   "Press Play once on the video so Chrome allows Sini to synchronize it."
               });
@@ -653,8 +663,10 @@
       scanForVideo();
     }
     if (!currentVideo || !core.sameMedia(location.href, message.mediaUrl)) {
+      partyActive = false;
       return { status: "different-media" };
     }
+    partyActive = true;
 
     const intent = ++remotePlaybackIntent;
     remoteWantsPaused = message.playback?.paused !== false;
@@ -666,7 +678,7 @@
       message.clockOffset
     );
     if (plan.kind === "hold") {
-      void send({ type: "SINI_LOCAL_STATUS", status: local.ad ? "ad" : "buffering" });
+      void sendLocalStatus(local.ad ? "ad" : "buffering");
       return { status: plan.kind };
     }
 
@@ -710,9 +722,7 @@
           playRequest = video.play();
         } catch (error) {
           cancelRemoteEcho("play", expectedPlay);
-          void send({
-            type: "SINI_LOCAL_STATUS",
-            status: "play-blocked",
+          void sendLocalStatus("play-blocked", {
             message:
               error?.name === "NotAllowedError"
                 ? "Press Play once on the video so Chrome allows Sini to synchronize it."
@@ -745,9 +755,7 @@
             ) {
               return;
             }
-            void send({
-              type: "SINI_LOCAL_STATUS",
-              status: "play-blocked",
+            void sendLocalStatus("play-blocked", {
               message:
                 error?.name === "NotAllowedError"
                   ? "Press Play once on the video so Chrome allows Sini to synchronize it."
@@ -757,7 +765,7 @@
       }
     }
 
-    void send({ type: "SINI_LOCAL_STATUS", status: plan.kind });
+    void sendLocalStatus(plan.kind);
     return { status: plan.kind, drift: plan.drift ?? 0 };
   }
 
@@ -768,12 +776,13 @@
       return;
     }
     if (message?.type === "SINI_SET_ACTIVE") {
-      partyActive = message.active === true;
+      partyActive =
+        message.active === true &&
+        core.sameMedia(location.href, message.mediaUrl);
       sendResponse({ ok: true });
       return;
     }
     if (message?.type === "SINI_APPLY_PLAYBACK") {
-      partyActive = true;
       const apply = playbackApplyChain.then(() => applyPlayback(message));
       playbackApplyChain = apply.catch(() => {});
       void apply.then(sendResponse, (error) => {

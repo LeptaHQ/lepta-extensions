@@ -9,6 +9,7 @@ import {
   sameMedia,
   sanitizeApiOrigin,
   sanitizeDisplayName,
+  shareablePlayback,
   shouldPublishPlayback
 } from "./lib/core.js";
 
@@ -211,13 +212,18 @@ async function handleServerMessage(message) {
     reconnectAttempt = 0;
     await chrome.alarms.clear(RECONNECT_ALARM);
     await persistAndBroadcast();
-    await sendToBoundTab({ type: "SINI_SET_ACTIVE", active: true });
+    await sendToBoundTab({
+      type: "SINI_SET_ACTIVE",
+      active: true,
+      mediaUrl: state.room?.media?.url
+    });
     if (state.self?.isHost && state.room?.revision === 0) {
       const media = await sendToBoundTab({ type: "SINI_MEDIA_INFO" });
       if (media?.media?.playback) {
         sendSocket({
           type: "playback",
-          playback: media.media.playback
+          event: "snapshot",
+          playback: shareablePlayback(media.media.playback)
         });
       }
     } else if (state.room?.playback) {
@@ -525,7 +531,11 @@ async function createRoom(displayName) {
     error: null
   };
   await chrome.tabs
-    .sendMessage(tab.id, { type: "SINI_SET_ACTIVE", active: true })
+    .sendMessage(tab.id, {
+      type: "SINI_SET_ACTIVE",
+      active: true,
+      mediaUrl: state.room.media.url
+    })
     .catch(() => {});
   await connectRoom();
   return { code: result.code };
@@ -577,7 +587,11 @@ async function joinRoom(roomCode, displayName = null) {
   };
   if (boundTabId) {
     await chrome.tabs
-      .sendMessage(boundTabId, { type: "SINI_SET_ACTIVE", active: true })
+      .sendMessage(boundTabId, {
+        type: "SINI_SET_ACTIVE",
+        active: true,
+        mediaUrl: state.room.media?.url
+      })
       .catch(() => {});
   }
   await connectRoom();
@@ -650,7 +664,11 @@ async function bindCurrentTab(shareMedia = false) {
   state.error = null;
   await persistAndBroadcast();
   await chrome.tabs
-    .sendMessage(tab.id, { type: "SINI_SET_ACTIVE", active: true })
+    .sendMessage(tab.id, {
+      type: "SINI_SET_ACTIVE",
+      active: true,
+      mediaUrl: state.room?.media?.url
+    })
     .catch(() => {});
   if (state.room?.playback) {
     await sendToBoundTab({
@@ -786,10 +804,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               clockOffset: state.clockOffset
             });
           }
+        } else if (sender.tab?.id === state.boundTabId && state.room) {
+          state.localStatus = "different-media";
+          await persistAndBroadcast();
         }
         sendResponse({
           ok: true,
-          active: sender.tab?.id === state.boundTabId
+          active:
+            sender.tab?.id === state.boundTabId &&
+            Boolean(
+              message.media?.url &&
+                sameMedia(message.media.url, state.room?.media?.url)
+            )
         });
       })
       .catch((error) => sendResponse({ ok: false, error: error.message }));
@@ -799,7 +825,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "SINI_LOCAL_PLAYBACK") {
     void hydrate()
       .then(async () => {
-        if (sender.tab?.id !== state.boundTabId || !state.room) {
+        if (
+          sender.tab?.id !== state.boundTabId ||
+          !state.room ||
+          !message.media?.url ||
+          !sameMedia(message.media.url, state.room.media?.url)
+        ) {
           sendResponse({ accepted: false });
           return;
         }
@@ -831,11 +862,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendSocket({
             type: "playback",
             event: message.event,
-            playback: {
-              ...message.playback,
-              buffering: false,
-              ad: false
-            }
+            playback: shareablePlayback(message.playback)
           });
         } else if (state.room.playback) {
           await sendToBoundTab({
@@ -852,14 +879,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message?.type === "SINI_LOCAL_STATUS") {
-    state.localStatus = message.status ?? "waiting";
-    if (message.clearError === true) {
-      state.error = null;
-    }
-    if (message.message) {
-      state.error = message.message;
-    }
-    void persistAndBroadcast().then(() => sendResponse({ ok: true }));
+    void hydrate()
+      .then(async () => {
+        if (
+          sender.tab?.id !== state.boundTabId ||
+          !state.room ||
+          !sameMedia(message.mediaUrl, state.room.media?.url)
+        ) {
+          sendResponse({ ok: false });
+          return;
+        }
+        state.localStatus = message.status ?? "waiting";
+        if (message.clearError === true) {
+          state.error = null;
+        }
+        if (message.message) {
+          state.error = message.message;
+        }
+        await persistAndBroadcast();
+        sendResponse({ ok: true });
+      })
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
 });

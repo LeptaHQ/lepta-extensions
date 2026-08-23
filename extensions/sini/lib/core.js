@@ -20,6 +20,7 @@ export const {
   sameMedia,
   sanitizeApiOrigin,
   sanitizeDisplayName,
+  shareablePlayback,
   shouldPublishPlayback,
   selectPrimaryVideo
 } = core;
